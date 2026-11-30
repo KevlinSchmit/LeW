@@ -17,9 +17,9 @@
         <article class="tea-paper" role="dialog" aria-modal="true" aria-labelledby="tea-story-heading" tabindex="-1">
           <h2 id="tea-story-heading" class="visually-hidden">Every cup has a story.</h2>
           <div id="tea-heading-slot" aria-hidden="true"></div>
-          <div class="tea-story-copy">
-            <p>The best seat at the counter is the one you stop rushing past. Stay long enough and you notice how the glaze catches the light, how the plates keep time, and how the tea changes color as it settles.</p>
-            <p>I built this counter around those small moments. I like making digital places that feel as though someone has just stepped away from them. Pull up a seat. There’s always a little more to notice.</p>
+          <div class="tea-story-copy" tabindex="0" role="region" aria-label="About me">
+            <p>Born in Guam and raised in Shenzhen, China, I'm currently studying at USC's Iovine and Young Academy. I've always been an explorer and experimenter. I tend to get obsessed with very specific things, learn everything about them, and then move on to something completely unrelated. I enjoy connecting ideas that don't normally belong together and questioning why things are done a certain way. And I believe, that's an art movement. I love art because, at its core, it's about the freedom to imagine, experiment, and create without being confined by convention. A scientist, an entrepreneur, a doctor, or even a barista can be an artist in their own way. Art and innovation come from the same place: the ability to see possibilities in ordinary things.</p>
+            <p>Being that kind of artist is what I love, and working with those kinds of artists is what I dream of. I could be a complete beginner at Photoshop (I'm not though), but using a tool and knowing how to think creatively are two very different things. It is the curiosity and the willingness to do things differently that allow us to make a difference. That's my philosophy.</p>
             <button id="tea-exit" class="paper-exit" type="button" aria-label="Back to Explore"><canvas aria-hidden="true"></canvas></button>
           </div>
         </article>
@@ -60,12 +60,7 @@
           <button class="paper-exit" type="button" aria-label="Back to Explore"><canvas aria-hidden="true"></canvas></button>
         </article>
       </div>
-      <header class="masthead">
-        <div class="edition"><span class="status-dot"></span> A PORTFOLIO, SERVED FRESH <span class="edition-no">/ 01</span></div>
-      </header>
-      <div class="scene-note"><span>ひとやすみ</span><i></i>Take a seat. Stay a little.</div>
       <footer class="controls">
-        <span class="caption">CRAFTED WITH CARE <span>·</span> OPEN ALL HOURS</span>
         <div class="view-actions">
           <button id="tour" aria-pressed="false" title="360° scene view"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15.6 6.5C13.7 5.7 11.9 5.4 10 5.4c-4.6 0-8 2.1-8 4.6s3.4 4.6 8 4.6 8-2.1 8-4.6c0-.7-.3-1.4-.9-2"/><path d="m13 4 2.9 2.6-3.6 1.2"/></svg><span>360° view</span></button>
           <button id="fullscreen" class="icon-button" title="Enter fullscreen" aria-label="Enter fullscreen"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3h5M12 3h5v5M17 12v5h-5M8 17H3v-5"/></svg></button>
@@ -76,6 +71,7 @@
       <div id="error" hidden><h1>Please take another seat.</h1><p>This scene needs a browser with WebGL 2 enabled.</p><button onclick="location.reload()">Try again</button></div>
       <div id="mobile-tip">Turn your phone sideways for the full counter.</div>
     </main>
+    <script src="./soundscape-media/field-photos.js"></script>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

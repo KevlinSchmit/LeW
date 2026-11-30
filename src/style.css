@@ -93,6 +93,15 @@
   .tea-paper{width:calc(100vw - 32px);min-height:min(77svh,calc(100svh - 32px))}
   .tea-story-copy{font-size:clamp(18px,4.4vw,25px)}
 }
+#tea-story .tea-paper{display:flex;flex-direction:column;height:85svh;overflow:hidden}
+#tea-heading-slot{flex-shrink:0}
+#tea-story .tea-story-copy{
+  display:flex;flex-direction:column;flex:1;min-height:0;width:100%;overflow-y:auto;
+  overscroll-behavior:contain;padding:4px 10px 6px 2px;scrollbar-width:thin;
+  font-size:clamp(23px,2vw,30px);line-height:1.55;
+}
+#tea-story .tea-story-copy p{flex:none}
+#tea-story #tea-exit{flex:none;align-self:flex-end;margin:auto 0 0}
 .paper-exit{display:block;margin:2px 0 0 auto;padding:3px 0;border-bottom:1px solid transparent;min-height:44px}
 .paper-exit canvas{display:block;height:38px}
 .paper-exit:focus-visible{outline:1px dashed #67452f;outline-offset:3px}

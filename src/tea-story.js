@@ -238,7 +238,10 @@ export function createTeaStory(model, scene, camera, sounds, onClose) {
       if(previous<flowEnd && time>=flowEnd)sounds.stop('teaPour',.05);
     }
     if (time > 6.15) {
-      chapter.hidden = false;
+      if (chapter.hidden) {
+        chapter.hidden = false;
+        chapter.querySelector('.tea-story-copy').scrollTop = 0;
+      }
       chapter.style.setProperty('--paper-progress', smootherstep(time,6.19,6.96));
       chapter.style.setProperty('--copy-progress', smootherstep(time,6.69,7.28));
     }

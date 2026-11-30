@@ -1,0 +1,31 @@
+@font-face{font-family:Remy Fraunces;src:url('./fraunces.ttf') format('truetype');font-weight:100 900;font-display:swap}
+.sushi-paper.has-remy > :is(#sushi-heading,.sushi-paper-illustration){display:none}
+.sushi-paper.has-remy::before{background:#f5ecd6;opacity:1}
+.remy{width:min(100%,880px);margin:0 auto 3rem;color:#202624;font:1rem/1.55 "Remy Fraunces",Georgia,serif}
+.remy small{font-size:.73rem;letter-spacing:.05em;color:#304c98}
+.remy #remy-title{font:650 clamp(1.8rem,3.25vw,2.35rem)/1.12 "Remy Fraunces",Georgia,serif;letter-spacing:-.045em;margin:.25em 0}
+.remy .remy-lead{font-size:1.075rem;margin:.65rem 0}
+.remy section{margin-top:2.5rem}
+.remy h3{font:550 clamp(1.18rem,2vw,1.4rem)/1.25 "Remy Fraunces",Georgia,serif;margin:.5em 0}
+.remy figure{margin:.8rem 0}
+.remy video{width:100%;max-height:62svh;display:block;background:#202624;border-radius:.4rem}
+.remy figcaption{margin:.5rem 0;color:#403e37}
+.remy button,.remy a{font:inherit;cursor:pointer}
+.remy button{padding:.42rem .85rem;background:transparent;border:1px solid #a39b84;border-radius:2rem;color:#202624}
+.remy a{color:#304c98;margin-left:.5rem}
+.remy-switch{display:flex;flex-wrap:wrap;gap:.5rem}
+.remy button[aria-pressed=true],.remy .remy-open{background:#a9351d;color:#fff;border-color:#a9351d}
+.remy-taste{display:flex;flex-wrap:wrap;gap:1rem 2rem;border-block:1px solid #aca387;padding:1rem 0}
+.remy-taste fieldset{margin:0;padding:0;border:0}
+.remy-taste legend{color:#304c98;margin-bottom:.35rem}
+.remy-taste label{position:relative;display:inline-block;margin-right:.15rem;cursor:pointer}
+.remy-taste input{position:absolute;opacity:0}
+.remy-taste span{display:grid;place-items:center;width:2rem;height:2rem;border-radius:50%;border:1px solid #a39b84}
+.remy-taste input:checked+span{background:#304c98;color:white}
+.remy-taste input:focus-visible+span{outline:2px solid #a9351d;outline-offset:2px}
+.remy-viewer{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:.5rem;border:0;background:#f5ecd6}
+.remy-viewer[open]{display:grid;grid-template-rows:auto minmax(0,1fr);gap:.4rem}
+.remy-viewer button{justify-self:end}
+.remy-stage{position:relative;overflow:hidden}
+.remy-stage iframe{position:absolute;left:50%;top:50%;width:1280px;height:720px;border:0;transform:translate(-50%,-50%) scale(var(--fit))}
+@media(max-width:650px){.sushi-paper-window:has(.has-remy){width:calc(100vw - 28px)}.sushi-paper.has-remy{padding:26px 16px}}

@@ -1,3 +1,10 @@
+import {mountLuoriea} from './luoriea/project.js';
+import {mountTrackKit} from './trackkit/project.js';
+import { mountSoundscape } from './soundscape/project.js';
+import { mountBlueCatch } from './bluecatch/project.js';
+import { mountRemy } from './remy/project.js';
+import { mountSynchroNook } from './synchronook/project.js';
+import { mountDuoMart } from './duomart/project.js';
 import * as THREE from 'three';
 import { createCounterPaper } from './counter-paper.js';
 import { createCounterReceipt } from './counter-receipt.js';
@@ -17,7 +24,7 @@ const servingCues=[[.10,'bookLift',.30,0],[.23,'sticks',.31,.23],
   [1.47,'plateSet',.77],[1.66,'lid',.57,.09]];
 const clearingCues=[[1.36,'plateStack',.63,-.42],[1.52,'sticks',.29,.05]];
 
-export function createCounterStories(model, camera, renderer, menu, sounds, {onClose,onSushiFocus,onMeal}) {
+export function createCounterStories(model, camera, renderer, menu, sounds, {onClose,onSushiFocus,onMeal,playback}) {
   const terminal = model.children.find(part => part.name.startsWith('POS'));
   const chopsticks = model.children.find(part => part.name.startsWith('CHOPSTICKS'));
   const bamboo = chopsticks.children.find(part => part.material?.name.includes('End-grain & bamboo'));
@@ -31,10 +38,35 @@ export function createCounterStories(model, camera, renderer, menu, sounds, {onC
   const resumeSheet = createCounterPaper('resume-story','Resume',dismiss);
   const sushiSheet = createCounterPaper('sushi-story','Sushi at the counter',dismiss);
   const sushiPicture = sushiSheet.paper.querySelector('img');
+  const duoMart = mountDuoMart(sushiSheet.paper);
+  const synchroNook = mountSynchroNook(sushiSheet.paper);
+  const remy = mountRemy(sushiSheet.paper);
+  const blueCatch = mountBlueCatch(sushiSheet.paper);
+  const luoriea=mountLuoriea(sushiSheet.paper);
+  const trackKit=mountTrackKit(sushiSheet.paper,playback);
+  const soundscape = mountSoundscape(sushiSheet.paper,sounds);
+  const projects = new Map([
+    ['DuoMart', duoMart], ['SynchroNook', synchroNook], ['Remy', remy],
+    ['BlueCatch', blueCatch], ['Soundscape Visualizer', soundscape],
+    ['Track Kit', trackKit], ['LuOriea', luoriea],
+  ]);
   const art = new Map();
   const aim = new THREE.Vector3();
   const focusRotation = new THREE.Quaternion(), cameraAim = new THREE.PerspectiveCamera();
   let active;
+
+  function selectProject(projectTitle) {
+    for (const [title, project] of projects) project.select(title === projectTitle);
+  }
+
+  function openDirectoryProject(title, onReturn) {
+    selectProject(title);
+    sushiSheet.setExitLabel('Back to Directory');
+    active={kind:'directory',sheet:sushiSheet,onReturn,revealed:true};
+    sushiSheet.open();
+    sushiSheet.show(1);
+    sushiSheet.focus();
+  }
 
   function cameraState() {
     return {position:camera.position.clone(), rotation:camera.quaternion.clone(), fov:camera.fov};
@@ -43,8 +75,9 @@ export function createCounterStories(model, camera, renderer, menu, sounds, {onC
   function begin(kind, source) {
     if (active || (kind==='sushi' && (!source.visible || !isFrontDish(source)))) return false;
     const sheet = kind==='resume' ? resumeSheet : sushiSheet;
-    active = {kind, sheet, origin:cameraState(), time:0, revealed:false};
+    const state = {kind, sheet, origin:cameraState(), time:0, revealed:false};
     if (kind === 'resume') {
+      active = state;
       sounds.play('key',.64,.46);
       return true;
     }
@@ -52,16 +85,18 @@ export function createCounterStories(model, camera, renderer, menu, sounds, {onC
     sounds.play('plateLift',.64,source.position.x*.067);
     const dish = source.clone(true);
     dish.name = 'Selected serving on the guest counter';
-    model.add(dish);
     // Use the actual belt materials so custom PET transparency, plate glazes
     // and the individual food textures survive the trip to the table.
     const covers = dish.children.filter(isSushiCover).map(part => ({part, position:part.position.clone()}));
     const kindName = source.userData.sushiKind;
+    selectProject(source.userData.projectTitle);
+    sushiSheet.setExitLabel('Back to Explore');
     if (!art.has(kindName)) art.set(kindName, illustrateServing(dish,renderer));
     sushiPicture.src = art.get(kindName);
     sushiPicture.alt = source.userData.sushiDescription || `${kindName} sushi`;
     const props = [menu, bamboo, ...china].map(part => ({part,start:part.position.clone()}));
-    Object.assign(active,{source,dish,covers,props,dishStart:dish.position.clone(),yaw:dish.rotation.y});
+    model.add(dish);
+    active = {...state,source,dish,covers,props,dishStart:dish.position.clone(),yaw:dish.rotation.y};
     return true;
   }
 
@@ -71,6 +106,18 @@ export function createCounterStories(model, camera, renderer, menu, sounds, {onC
     else sounds.play('interface',.40);
     sounds.stop('printer');
     active.sheet.hide();
+    duoMart.stopDeck();
+    synchroNook.stop();
+    remy.stop();
+    blueCatch.stop();
+    soundscape.stop();
+    trackKit.stop();
+    if(active.kind==='directory'){
+      const {onReturn}=active;
+      active=null;
+      onReturn();
+      return;
+    }
     receipt.hide();
     if (active.dish) {
       active.skipPaper=true;
@@ -221,9 +268,9 @@ export function createCounterStories(model, camera, renderer, menu, sounds, {onC
   }
 
   return {
-    terminal, begin, dismiss,
+    terminal, begin, dismiss, openDirectoryProject,
     update(dt) {
-      if (!active) return false;
+      if (!active || active.kind==='directory') return false;
       if (active.meal) playMeal(active,dt);
       else if (active.returning) finishReturn(active,dt);
       else {

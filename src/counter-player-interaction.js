@@ -277,6 +277,11 @@ export function createPlayerInteraction(parts,camera,art,status,reducedMotion,so
   }
 
   function update(dt){
+    const target=sounds.musicLevel;
+    if(music.volume!==target){
+      const delta=target-music.volume;
+      music.volume=Math.abs(delta)<.0002?target:music.volume+delta*(1-Math.exp(-8*dt));
+    }
     if(active && phase!=='leaving'){
       view.duration=Number.isFinite(music.duration)?music.duration:view.track.duration;
       view.seconds=music.currentTime;
@@ -320,5 +325,16 @@ export function createPlayerInteraction(parts,camera,art,status,reducedMotion,so
     return shadowChanged;
   }
 
-  return {player,begin,dismiss,click,key,canPoint,update,syncMute(){syncVolume();redraw();},dispose(){cancelStartup();music.pause();document.removeEventListener('visibilitychange',visibilityChanged);}};
+  function toggleJournalTrack(title){
+    const index=tracks.findIndex(t=>t.title===title);
+    if(index<0)return;
+    if(index!==view.index)chooseTrack(index);
+    else if(music.paused)playMusic();else music.pause();
+  }
+  function pauseForEmbed(){
+    const resume=!music.paused;
+    cancelStartup();music.pause();
+    return ()=>{if(resume)playMusic();};
+  }
+  return {toggleJournalTrack,pauseForEmbed,player,begin,dismiss,click,key,canPoint,update,syncMute(){syncVolume();redraw();},dispose(){cancelStartup();music.pause();document.removeEventListener('visibilitychange',visibilityChanged);}};
 }

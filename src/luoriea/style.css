@@ -1,0 +1,13 @@
+.sushi-paper.has-lu>:is(#sushi-heading,.sushi-paper-illustration){display:none}
+.sushi-paper.has-lu::before{background:#f4efdf;opacity:1}
+.sushi-paper.has-lu{padding:clamp(15px,3vw,40px)}
+.lu-project{color:#474c31;width:100%;font:1rem/1.4 Georgia,serif}
+.lu-project[hidden],.lu-project [hidden]{display:none!important}
+.lu-project header h2{margin:0}.lu-project header img{display:block;width:min(235px,54%);height:auto}
+.lu-project header p{margin:.65rem 0 1.25rem}.lu-project figure{margin:0 0 1.4rem;display:grid;grid-template-columns:1fr auto;align-items:center;gap:.5rem}
+.lu-stage{grid-column:1/-1;width:100%;aspect-ratio:1.65;background:#eae5d3;position:relative;overflow:hidden;border-radius:4px}
+.lu-stage canvas{width:100%;height:100%;display:block;touch-action:pan-y}.lu-fallback{background-size:contain;background-repeat:no-repeat;background-position:center}
+.lu-project figcaption{font-size:.92rem}.lu-project select,.lu-back{font:inherit;font-size:.88rem;color:#43472b;background:#faf5e6;border:1px solid #989a79;border-radius:4px;padding:.35em .55em;cursor:pointer}
+.lu-back{position:absolute;left:12px;top:12px}.lu-board{display:block;width:100%;height:auto;margin:0}
+@media(max-width:500px){.lu-project figure{grid-template-columns:1fr}.lu-project select{justify-self:start}.lu-stage{aspect-ratio:1.36}}
+.lu-stage{background-color:transparent}.lu-project header p{font-size:clamp(1rem,1.55vw,1.16rem);line-height:1.45}

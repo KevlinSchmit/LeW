@@ -27,6 +27,11 @@ export function createCounterPaper(id, title, dismiss) {
   });
   return {
     paper,
+    setExitLabel(label) {
+      if(exit.getAttribute('aria-label')===label)return;
+      exit.setAttribute('aria-label',label);
+      paintLabel(exit.querySelector('canvas'),label,1);
+    },
     open() {overlay.hidden = false; scroll.scrollTop = 0;},
     show(progress) {overlay.style.setProperty('--paper-progress', progress);},
     focus() {paper.focus({preventScroll:true});},

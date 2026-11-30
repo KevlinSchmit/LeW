@@ -1,3 +1,4 @@
+import { assignPlateProjects } from './sushi/projects.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -50,7 +51,7 @@ try {
   document.querySelector('#error').hidden = false;
   throw error;
 }
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -230,7 +231,10 @@ function renderScene() {
   }
   const hovered = counterHover.render(renderer,
     introComplete && pointerOnCanvas && !orbitDragging ? pointer : null, uniforms, reducedMotion);
-  updateHoverLabel(hovered);
+  const picked = introComplete && pointerOnCanvas && !orbitDragging
+    ? pickAt((pointer.x + 1) * innerWidth / 2, (1 - pointer.y) * innerHeight / 2)
+    : null;
+  updateHoverLabel(hovered,picked);
   const canClick = hovered && (condiments.targets.has(hovered.root) || hovered.root === deskMenu || hovered.root === teaStory.teapot || hovered.root === teaStory.cup
     || (!overview && (hovered.root===counterStories.terminal || hovered.root===playerInteraction.player || plates.includes(hovered.root)))
     || (!overview && (hovered.root===experience.column || hovered.root===contact.bell || hovered.root===contact.card)));
@@ -239,7 +243,12 @@ function renderScene() {
     raycaster.setFromCamera(pointer,camera);
     playerControl=playerInteraction.canPoint(raycaster);
   }
-  const cursor = (canClick || playerControl || experienceActive && experience.canPoint) ? 'pointer'
+  let pageControl=false;
+  if(directoryMode && !counterStoryActive && app.dataset.intro==='directory' && pointerOnCanvas){
+    raycaster.setFromCamera(pointer,camera);
+    pageControl=Boolean(directory.actionAt(raycaster));
+  }
+  const cursor = (pageControl || conveyor.isSurface(picked) || canClick || playerControl || experienceActive && experience.canPoint) ? 'pointer'
     : introComplete && lookMode ? (orbitDragging ? 'grabbing' : 'grab') : 'default';
   if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor;
   renderer.setRenderTarget(null);
@@ -252,6 +261,29 @@ let roomShell;
 let chefApron;
 let counterHover;
 let menuIntro;
+let directoryMode=false;
+let directory;
+function openDirectoryProject(title){
+  counterStories.openDirectoryProject(title,()=>{
+    counterStoryActive=false;
+    app.removeAttribute('data-counter-story');
+    resizeDrawingBuffer();
+    directory.show();
+    canvas.inert=false;canvas.focus({preventScroll:true});
+  });
+  counterStoryActive=true;
+  canvas.inert=true;
+  app.dataset.counterStory='directory';
+  resizeDrawingBuffer();
+  directory.hide();
+}
+function closeDirectory(){
+  directory.hide();
+  directoryMode=false;
+  resizeDrawingBuffer();
+  canvas.inert=true;
+  placeMenu(true);
+}
 let teaStory;
 let teaActive = false;
 let condiments;
@@ -299,6 +331,14 @@ function placeMenu(returnToSeat = false) {
 }
 explore.addEventListener('click', () => placeMenu());
 app.addEventListener('click', event => {
+  if(directoryMode && !counterStoryActive && app.dataset.intro==='directory'){
+    if(event.target!==canvas)return;
+    setPickRay(event.clientX,event.clientY);
+    const action=directory.actionAt(raycaster);
+    if(action)action();
+    else if(!raycaster.intersectObject(deskMenu,true).length)closeDirectory();
+    return;
+  }
   if (app.dataset.intro !== 'reading' || event.target === explore) return;
   setPickRay(event.clientX, event.clientY);
   if (raycaster.intersectObject(deskMenu, true).length === 0) placeMenu(true);
@@ -307,7 +347,7 @@ const loader = new GLTFLoader();
 const loadScene = loader.loadAsync(modelURL, (progress) => {
   if (progress.total) loading.querySelector('i').style.width = `${Math.min(95,progress.loaded/progress.total*95)}%`;
 });
-Promise.all([loadScene, createSushiChef(), loadIzakayaPrints()]).then(([gltf, chef, prints]) => {
+Promise.all([loadScene, createSushiChef(), loadIzakayaPrints()]).then(async ([gltf, chef, prints]) => {
   const model = gltf.scene;
   model.name = 'Sushi Counter — original Blender model';
   // Replace the embedded indigo character with an editable procedural chef.
@@ -352,6 +392,7 @@ Promise.all([loadScene, createSushiChef(), loadIzakayaPrints()]).then(([gltf, ch
   const tableware=makeSushiTableware();
   addSushiMenu(model,plates,tableware.dressServing);
   conveyor = installConveyor(model, plates);
+  assignPlateProjects(plates);
   chefRestock = createChefRestock(chef,kitchen,chefIdles,conveyor,plate=>{
     counterHover.replaceServing(plate);
     sounds.play('plateSet',.32,plate.position.x*.05,.96);
@@ -391,12 +432,19 @@ Promise.all([loadScene, createSushiChef(), loadIzakayaPrints()]).then(([gltf, ch
   deskMenu = model.children.find(node=>node.name.startsWith('MENU'));
   menuIntro = createMenuIntro(deskMenu, camera, explore, sounds,
     () => {
-      app.dataset.intro = 'reading';
-      explore.hidden = false;
+      if(directoryMode){
+        app.dataset.intro='directory';
+        directory.show(true);
+        canvas.inert=false;canvas.focus({preventScroll:true});
+      }else{
+        app.dataset.intro = 'reading';
+        explore.hidden = false;
+      }
     },
     () => {
       introComplete = true;
       app.removeAttribute('data-intro');
+      resizeDrawingBuffer();
       canvas.inert = false;
       if (returnToSeatAfterMenu && lookMode) resetView();
       returnToSeatAfterMenu = false;
@@ -404,6 +452,7 @@ Promise.all([loadScene, createSushiChef(), loadIzakayaPrints()]).then(([gltf, ch
       canvas.focus({preventScroll:true});
       renderer.shadowMap.needsUpdate = true;
     });
+  directory=menuIntro.directory(openDirectoryProject,closeDirectory);
   plateStack = model.children.find(object=>object.name.startsWith('DISHES'));
   tableware.dressStacks(plateStack);
   experience = createPlateExperience(plateStack,scene,camera,sounds,()=>{
@@ -437,6 +486,7 @@ Promise.all([loadScene, createSushiChef(), loadIzakayaPrints()]).then(([gltf, ch
     canvas.focus({preventScroll:true});
   });
   counterStories = createCounterStories(model,camera,renderer,deskMenu,sounds,{
+    playback:()=>playerInteraction,
     onSushiFocus() { chefPausedForSushi=true; },
     onMeal() { chefPausedForSushi=false; },
     onClose(slot) {
@@ -472,6 +522,7 @@ Promise.all([loadScene, createSushiChef(), loadIzakayaPrints()]).then(([gltf, ch
   window.__sushi = { chefMixer, scene, camera, renderer, plates, controls, model, plateStack, pickAt,
     get hoveredObject() { return counterHover.activeObject; },
     get motion() { return motion; }, get overview() { return overview; } };
+  await directory.ready;
   loading.querySelector('i').style.width = '100%';
   requestAnimationFrame(() => {
     // Warm the restaurant's regular lighting before the temporary book light is added.
@@ -605,7 +656,7 @@ document.addEventListener('fullscreenchange',() => {
 });
 canvas.addEventListener('pointermove',(event) => {
   if (conveyorHold?.id===event.pointerId && pointerTravel(event)>9) endConveyorHold();
-  if((!introComplete && !experienceActive && !playerActive) || event.pointerType!=='mouse')return;
+  if((!introComplete && !experienceActive && !playerActive && !directoryMode) || event.pointerType!=='mouse')return;
   if(experienceActive)experience.pointerMoved();
   pointerOnCanvas=true;
   pointer.set(event.clientX/innerWidth*2-1,1-event.clientY/innerHeight*2).clampScalar(-1,1);
@@ -629,7 +680,7 @@ function pickAt(clientX,clientY){
   return root;
 }
 const experienceLabelAnchor=new THREE.Vector3();
-function updateHoverLabel(hovered) {
+function updateHoverLabel(hovered,picked) {
   if (introComplete && !overview && hoverLabel.getAttribute('role')==='button' && hoverLabel.matches(':hover')) return;
   if (!hovered?.label) {
     showHoverLabel(null);
@@ -637,7 +688,7 @@ function updateHoverLabel(hovered) {
   }
   const x = (pointer.x + 1) * innerWidth / 2;
   const y = (1 - pointer.y) * innerHeight / 2;
-  if (pickAt(x,y)!==hovered.root || (overview && hovered.root===experience.column)) {
+  if (picked!==hovered.root || (overview && hovered.root===experience.column)) {
     showHoverLabel(null);
     return;
   }
@@ -648,9 +699,11 @@ function updateHoverLabel(hovered) {
   } else showHoverLabel(hovered.label,x,y);
 }
 function reopenMenu() {
-  if (!introComplete || !menuIntro.reopen()) return;
+  if (!introComplete || !menuIntro.reopen(directory)) return;
+  directoryMode=true;
   introComplete = false;
   app.dataset.intro = 'opening';
+  resizeDrawingBuffer();
   canvas.inert = true;
   controls.enabled = false;
   clearPointer();
@@ -819,6 +872,14 @@ window.addEventListener('keydown',(event) => {
     counterStories.dismiss();
     return;
   }
+  if(directoryMode && !counterStoryActive && app.dataset.intro==='directory'){
+    if(event.key==='ArrowRight')directory.flip(1);
+    else if(event.key==='ArrowLeft')directory.flip(-1);
+    else if(event.key==='Escape')closeDirectory();
+    else if(event.key==='1'||event.key==='2')directory.openSide(Number(event.key)-1);
+    else return;
+    event.preventDefault();return;
+  }
   if (!introComplete) return;
   if (event.code === 'Escape') {
     if(lookMode || overview)sounds.play('interface',.62,0,.88);
@@ -842,6 +903,16 @@ window.addEventListener('keydown',(event) => {
   if (event.code === 'KeyM' && document.activeElement === canvas) openPlayer();
   if (event.code === 'KeyC' && document.activeElement === canvas) openContact();
 });
+function resizeDrawingBuffer() {
+  const readingBook = app.hasAttribute('data-intro') && !counterStoryActive;
+  renderer.setPixelRatio(Math.min(devicePixelRatio,readingBook ? 2 : 1.5));
+  renderer.setSize(innerWidth,innerHeight);
+  renderer.getDrawingBufferSize(renderSize);
+  sceneTarget.setSize(renderSize.x,renderSize.y);
+  counterHover?.resize(renderSize.x,renderSize.y);
+  finishMaterial.uniforms.pixel.value.set(1/renderSize.x,1/renderSize.y);
+  finishMaterial.uniforms.pixelRatio.value = renderer.getPixelRatio();
+}
 function resize() {
   camera.aspect = innerWidth/innerHeight;
   // Portrait retains the entire counter, rather than silently cropping its objects.
@@ -851,13 +922,7 @@ function resize() {
     camera.fov = camera.aspect<1 ? (overview ? 70 : 69) : (overview ? 48 : 38);
     camera.updateProjectionMatrix();
   } else camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth,innerHeight);
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
-  renderer.getDrawingBufferSize(renderSize);
-  sceneTarget.setSize(renderSize.x,renderSize.y);
-  counterHover?.resize(renderSize.x,renderSize.y);
-  finishMaterial.uniforms.pixel.value.set(1/renderSize.x,1/renderSize.y);
-  finishMaterial.uniforms.pixelRatio.value = renderer.getPixelRatio();
+  resizeDrawingBuffer();
   menuIntro?.fit();
 }
 window.addEventListener('resize',resize);
@@ -908,7 +973,7 @@ function animate(now) {
     } else if (experienceActive) {
       if (experience.update(dt,pointerOnCanvas ? pointer : null)) renderer.shadowMap.needsUpdate = true;
     } else if (!introComplete) {
-      if (menuIntro.update(frameSeconds)) renderer.shadowMap.needsUpdate = true;
+      if (directory?.update(frameSeconds) || menuIntro.update(frameSeconds)) renderer.shadowMap.needsUpdate = true;
     } else if (lookMode) controls.update(dt);
     else followSeatPointer(dt);
   }

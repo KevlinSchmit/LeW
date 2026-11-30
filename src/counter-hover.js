@@ -8,16 +8,23 @@ export function createCounterHover(model, plates, plateStack, sceneTarget, camer
   const servings = new Map();
   const root = prefix => model.children.find(part => part.name.startsWith(prefix));
 
+  const deskMenu = root('MENU');
+
   function register(label, roots, outline = () => true, enabled = () => true) {
     const entry = { label, root: roots[0], parts: [], surfaces: [], enabled };
-    for (const object of roots) object.traverse(part => {
+    const collect = part => {
       if (!part.isMesh || /^(Sushi outline|Fine black contour)$/.test(part.name)) return;
       if (!part.geometry.boundingBox) part.geometry.computeBoundingBox();
       pickables.push(part);
       entry.parts.push(part);
       targets.set(part, entry);
       if (outline(part)) entry.surfaces.push(part);
-    });
+    };
+    for (const object of roots) {
+      // Hidden directory spreads extend beyond the closed cover in book space.
+      if (object === deskMenu) object.traverseVisible(collect);
+      else object.traverse(collect);
+    }
     return entry;
   }
 
@@ -27,7 +34,7 @@ export function createCounterHover(model, plates, plateStack, sceneTarget, camer
   register(null, [root('TEACUP')]);
   register(null, model.children.filter(part => /^Tea_(cup_wooden_coaster|coaster_lip)/.test(part.name)), noOutline);
   register(null, [root('SAUCE_DISH')], noOutline);
-  register('Directory', [root('MENU')]);
+  register('Directory', [deskMenu]);
   const chopsticks = root('CHOPSTICKS');
   const sticks = chopsticks.children.find(part => part.material?.name.includes('End-grain & bamboo'));
   register(null, [sticks], noOutline);
@@ -43,7 +50,8 @@ export function createCounterHover(model, plates, plateStack, sceneTarget, camer
   register('Experience', [leftStack]);
   register(null, [rightStack], noOutline);
   function registerServing(plate) {
-    servings.set(plate,register(null,[plate],part=>!matchesTableware(part),()=>plate.visible && isFrontDish(plate)));
+    const label = plate.userData.projectTitle;
+    servings.set(plate,register(label,[plate],part=>!matchesTableware(part),()=>plate.visible && isFrontDish(plate)));
   }
 
   function replaceServing(plate) {

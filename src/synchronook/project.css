@@ -1,0 +1,24 @@
+.sushi-paper.has-nook > :is(#sushi-heading,.sushi-paper-illustration){display:none}
+.sushi-paper.has-nook::before{background:radial-gradient(ellipse at 85% 10%,#43223a,transparent 48%),linear-gradient(145deg,#1b1723,#18121c 58%,#33231d);opacity:1}
+.has-nook .paper-exit{background:transparent}
+.has-nook .paper-exit canvas{filter:brightness(0) invert(1)}
+.has-nook .paper-exit:focus-visible{outline-color:white}
+.nook{width:min(100%,880px);margin:0 auto 3rem;color:#f3edf3;font:normal 1rem/1.55 Avenir,"Avenir Next","Trebuchet MS",sans-serif}
+.nook small{font-size:.73rem;letter-spacing:.06em;color:#dcbfd9}
+.nook #nook-title{font:500 small-caps clamp(1.8rem,3.25vw,2.35rem)/1.12 Optima,Candara,sans-serif;margin:.25em 0}
+.nook .nook-lead{font-size:1.075rem;margin:.65rem 0}
+.nook section{margin-top:2.5rem}
+.nook h3{font:500 clamp(1.18rem,2vw,1.4rem)/1.25 Optima,Candara,sans-serif;margin:.5em 0}
+.nook video{display:block;width:100%;aspect-ratio:16/9;background:#151117}
+.nook a{color:#e6c9f5;text-underline-offset:.2em}
+.nook-scenes{padding:0;list-style:none;margin:.5rem 0}
+.nook-scenes li{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:1rem;padding:.7rem 0;border-bottom:1px solid #705769}
+.nook-scenes p{margin:0}
+.nook button{cursor:pointer;font:inherit;color:#f3edf3;border:1px solid #927a90;border-radius:.35rem;padding:.38rem .68rem;background:#352835}
+.nook button:disabled{opacity:.55;cursor:default}
+.nook .nook-open{margin-right:.75rem}
+.nook-viewer{box-sizing:border-box;margin:0;padding:.5rem;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;background:#19151b;color:white;border:0}
+.nook-viewer[open]{display:grid;grid-template-rows:auto minmax(0,1fr);gap:.5rem}
+.nook-viewer nav{display:flex;align-items:center;justify-content:center;gap:.45rem;flex-wrap:wrap}
+.nook-viewer img{width:100%;height:100%;object-fit:contain}
+@media(max-width:650px){.sushi-paper-window:has(.has-nook){width:calc(100vw - 28px)}.sushi-paper.has-nook{padding:26px 16px}}

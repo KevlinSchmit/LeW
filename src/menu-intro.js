@@ -1,3 +1,5 @@
+import openingSketchUrl from './opening-ebi.png?inline';
+import {createProjectDirectory} from './project-directory.js';
 import * as THREE from 'three';
 import { seeded } from './sushi/paint.js';
 import { drawMenuInk, menuInkWidth } from './menu-lettering.js';
@@ -14,6 +16,18 @@ const openFront = Math.PI - .068;
 const openBack = .060;
 const paperWidthPx = 512;
 const paperHeightPx = 400;
+const printDensity = 3;
+const welcomeLines = [
+  'Hey I’m Leanne!',
+  'Explore and look around my sushi counter.',
+  'Take your time and click whatever',
+  'catches your eye.',
+  'You could view my projects by choosing',
+  'each sushi plate.',
+  'Rush in time? Come back to this booklet',
+  'to jump straight to any project.',
+  'Have fun!',
+];
 const firstLeafAngles = [.38, .24, .13];
 const { smootherstep, lerp, clamp } = THREE.MathUtils;
 const openingCues=[[.24,'page',.56,-.14],[.49,'pageSoft',.46,.13]];
@@ -88,6 +102,52 @@ function paintPaper(left) {
     ctx.fillRect(random()*canvas.width, random()*canvas.height, .3+random()*2.4, .4+random()*.6);
   }
   return canvas;
+}
+
+// The exposed underside of the last leaf turns half a revolution around the spine.
+function sushiSketchPaper(stock) {
+  const canvas = document.createElement('canvas');
+  canvas.width = stock.width * printDensity;
+  canvas.height = stock.height * printDensity;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(printDensity, printDensity);
+  ctx.drawImage(stock, 0, 0);
+  ctx.translate(stock.width / 2, stock.height / 2);
+  ctx.rotate(Math.PI - .095);
+  ctx.imageSmoothingQuality = 'high';
+  const material = paperMaterial(canvas, 'Opening shrimp nigiri ink sketch');
+  const sketch = new Image();
+  sketch.onload = () => {
+    const scale = Math.min(158 / sketch.width, 112 / sketch.height);
+    const w = sketch.width * scale, h = sketch.height * scale;
+    ctx.drawImage(sketch, -w / 2, -h / 2, w, h);
+    material.map.needsUpdate = true;
+  };
+  sketch.src = openingSketchUrl;
+  return material;
+}
+
+// Match the little pen lift and tilted dot of the handwriting specimen.
+function welcomeLine(ctx, line, x, y) {
+  for (const run of line.split(/([?!])/)) {
+    if (run !== '?' && run !== '!') {
+      ctx.fillText(run, x, y);
+      x += ctx.measureText(run).width;
+      continue;
+    }
+    ctx.save();
+    ctx.translate(x + 1, y);
+    ctx.strokeStyle = ctx.fillStyle;
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 1.6;
+    const question = run === '?';
+    ctx.stroke(new Path2D(question
+      ? 'M1 -14 C2 -18 9 -20 10 -16 C11 -12 7 -10 5 -8 Q4 -7 4 -5'
+      : 'M5 -19 Q4 -14 3 -10 L2 -5'));
+    ctx.stroke(new Path2D(question ? 'M3 -.8 l-.35 .65' : 'M1.5 -.9 l-.35 .7'));
+    ctx.restore();
+    x += question ? 14 : 9;
+  }
 }
 
 function paperMaterial(canvas, name) {
@@ -178,14 +238,19 @@ function rigBook(book) {
   const spine = hinge('Bound spine');
   const blank = paintPaper(false);
   const print = document.createElement('canvas');
-  print.width = blank.width;
-  print.height = blank.height;
-  print.getContext('2d').drawImage(blank, 0, 0);
+  print.width = blank.width * printDensity;
+  print.height = blank.height * printDensity;
+  print.getContext('2d').drawImage(blank, 0, 0, print.width, print.height);
   const right = paperFace(print, 'Right warm paper leaf');
   const left = paperFace(paintPaper(true), 'Left warm paper leaf');
   const sheets = firstLeafAngles.map((_, i) => {
     const pivot = hinge('Page hinge ' + (i + 1));
     const sheet = turningSheet(left.material, i);
+    if (i === firstLeafAngles.length - 1) {
+      const illustrated = sushiSketchPaper(left.material.map.image);
+      sheet.material = Array(6).fill(left.material);
+      sheet.material[3] = illustrated;
+    }
     pivot.add(sheet);
     return { pivot, sheet };
   });
@@ -268,14 +333,15 @@ export function createMenuIntro(book, camera, button, sounds, onReady, onFinish)
   book.traverse(part => { if (part.isMesh) bookSurfaces.push(part); });
   let action;
   let phase = 'opening';
+  let openingDirectory;
   let finished = false;
   let label = 'Start Exploring';
   let inkLayout;
   let inkHovered = false;
 
   function paperToScreen(x, y) {
-    right.localToWorld(point.set((x / print.width - .5) * (pageWidth - .025), 0,
-      (y / print.height - .5) * (pageHeight - .024)));
+    right.localToWorld(point.set((x / paperWidthPx - .5) * (pageWidth - .025), 0,
+      (y / paperHeightPx - .5) * (pageHeight - .024)));
     point.project(camera);
     return [(point.x + 1) * innerWidth / 2, (1 - point.y) * innerHeight / 2];
   }
@@ -283,7 +349,12 @@ export function createMenuIntro(book, camera, button, sounds, onReady, onFinish)
   function paintAction() {
     if (!inkLayout) return;
     const ctx = print.getContext('2d');
+    ctx.setTransform(printDensity,0,0,printDensity,0,0);
     ctx.drawImage(blank, 0, 0);
+    if (!label) {right.material.map.needsUpdate = true;return;}
+    ctx.fillStyle='#30291f';
+    ctx.font='28px "Tea Story Handwriting"';
+    [35, 75, 108, 139, 178, 209, 248, 279, 312].forEach((y,i)=>welcomeLine(ctx,welcomeLines[i],38,y));
     const { left, arrowX, lineY, scale } = inkLayout;
     const active = !button.hidden && (inkHovered || button.matches(':focus-visible'));
     ctx.strokeStyle = active ? '#572d1c' : '#28322b';
@@ -309,11 +380,11 @@ export function createMenuIntro(book, camera, button, sounds, onReady, onFinish)
   }
 
   function printAction() {
-    const paperPixels = Math.abs(paperToScreen(print.width, 200)[0] - paperToScreen(0, 200)[0]);
+    const paperPixels = Math.abs(paperToScreen(paperWidthPx, 200)[0] - paperToScreen(0, 200)[0]);
     const width = menuInkWidth(label);
     const scale = Math.min(clamp(8850 / paperPixels, 19, 34) / 24, 385 / (width + 35));
-    const arrowX = print.width - 38 - 16*scale;
-    const lineY = print.height - 65;
+    const arrowX = paperWidthPx - 38 - 16*scale;
+    const lineY = paperHeightPx - 40;
     const left = arrowX - (width + 14)*scale;
     inkLayout = { left, arrowX, lineY, scale };
     paintAction();
@@ -339,6 +410,8 @@ export function createMenuIntro(book, camera, button, sounds, onReady, onFinish)
     inkHovered = false;
     paintAction();
   });
+  button.setAttribute('aria-description',welcomeLines.join(' '));
+  document.fonts.load('28px "Tea Story Handwriting"').then(paintAction);
   button.addEventListener('focus', paintAction);
   button.addEventListener('blur', paintAction);
 
@@ -406,6 +479,14 @@ export function createMenuIntro(book, camera, button, sounds, onReady, onFinish)
     bound.morphTargetInfluences[0] = 0;
     painted.material.emissiveIntensity = 0;
     book.remove(light, light.target);
+    // Retire the welcome illustration before the book can be picked up again.
+    const lastSheet = sheets[sheets.length - 1].sheet;
+    if (Array.isArray(lastSheet.material)) {
+      const sketch = lastSheet.material[3];
+      lastSheet.material = lastSheet.material[0];
+      sketch.map.dispose();
+      sketch.dispose();
+    }
     phase = 'desk';
     sounds.play('bookSet',.75);
     book.updateWorldMatrix(true, true);
@@ -435,12 +516,13 @@ export function createMenuIntro(book, camera, button, sounds, onReady, onFinish)
     ]));
   }
 
-  function reopen() {
+  function reopen(directory) {
     if (phase !== 'desk') return false;
     sounds.play('bookLift',.72);
+    openingDirectory=directory;
     phase = 'lifting';
-    label = 'Back to Explore';
-    button.setAttribute('aria-label', label.toUpperCase() + ' →');
+    label = '';
+    paintAction();
     measureReadingPose();
     light.intensity = 0;
     book.add(light, light.target);
@@ -465,7 +547,7 @@ export function createMenuIntro(book, camera, button, sounds, onReady, onFinish)
   }
 
   function start() {
-    if (phase !== 'reading' || button.hidden) return false;
+    if (phase !== 'reading') return false;
     phase = 'placing';
     button.hidden = true;
     inkHovered = false;
@@ -525,7 +607,13 @@ export function createMenuIntro(book, camera, button, sounds, onReady, onFinish)
     if (!action?.isRunning()) return false;
     const previous=action.time;
     mixer.update(phase === 'opening' ? Math.min(seconds, .06) : seconds);
-    if(phase==='opening')sounds.cues(previous,action.time,openingCues);
+    if(phase==='opening'){
+      sounds.cues(previous,action.time,openingCues);
+      if(openingDirectory && front.rotation.z>.22){
+        const {pivot,sheet}=sheets[sheets.length-1];
+        openingDirectory.openingPose(pivot.rotation.z,sheet.morphTargetInfluences[0],back.rotation.z);
+      }
+    }
     if(phase==='placing')sounds.cues(previous,action.time,closingCues);
     // The mixer applies its final sampled bindings after dispatching 'finished'.
     if (finished) {
@@ -545,6 +633,7 @@ export function createMenuIntro(book, camera, button, sounds, onReady, onFinish)
           pivot.rotation.z = openFront;
           sheet.morphTargetInfluences[0] = 0;
         }
+        openingDirectory=undefined;
         phase = 'reading';
         fit();
         onReady();
@@ -552,5 +641,7 @@ export function createMenuIntro(book, camera, button, sounds, onReady, onFinish)
     } else if (phase === 'opening') centerOpening();
     return true;
   }
-  return { fit, open, reopen, start, update, dispose: () => light.shadow.dispose() };
+  return { fit, open, reopen, start, update,
+    directory:(openProject,close)=>createProjectDirectory(book,blank,{hingeX,paperCut,pageWidth,pageHeight,openFront,openBack},sounds,openProject,close),
+    dispose: () => light.shadow.dispose() };
 }

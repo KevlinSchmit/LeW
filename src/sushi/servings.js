@@ -17,7 +17,7 @@ const menu = [
   ['tako','Octopus nigiri'],
   ['philadelphia','Salmon and cream cheese roll'],
   ['negisake','Chopped salmon gunkan'],
-  ['temaki','Salmon temaki'],
+  ['temaki','LuOriea'],
 ];
 
 export function matchesTableware(object){

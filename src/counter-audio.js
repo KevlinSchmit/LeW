@@ -39,6 +39,7 @@ export function createCounterAudio() {
     return midpoint+(2*control-1)*(maximum-midpoint);
   };
   let volume=readVolume(soundVolumeKey,defaultVolume);
+  let soundscapeDucking=false;
   let musicVolume=readVolume(musicVolumeKey,defaultVolume);
   const voices=new Set(), loops=new Map();
 
@@ -177,7 +178,8 @@ export function createCounterAudio() {
     },
     supported:Boolean(Context), get muted(){return muted;}, get volume(){return volume;},
     get musicMuted(){return musicMuted;}, get musicVolume(){return musicVolume;},
-    get musicLevel(){return level(musicVolume,musicMidpoint,musicOutput);},
+    setSoundscapeDucking(active){soundscapeDucking=active;},
+    get musicLevel(){return level(musicVolume,musicMidpoint,musicOutput)*(soundscapeDucking ? .76 : 1);},
     unlock, play, cues, sustain, stop, setMuted, setVolume, setMusicMuted, setMusicVolume,
     visibility(){if(document.hidden && master)silence();},
     dispose(){if(context)void context.close().catch(()=>{}); master=null;},

@@ -2,7 +2,7 @@
 
 A full-screen, three-dimensional portfolio scene for Kevlin Schmit, reconstructed from the supplied sushi restaurant reference. Original Blender restaurant geometry, painted textures, a Three.js renderer and a procedural sushi chef; no stock background images or third-party 3D assets.
 
-Download **[preview.html](preview.html)** for a ready-built, self-contained HTML view.
+Download the repository ZIP, extract it, and open **[preview.html](preview.html)** to explore the ready-built counter with its music and project media.
 
 ## View and develop
 
@@ -19,7 +19,7 @@ Open the address printed by Vite. The conveyor moves continuously. Pause it with
 npm run build
 ```
 
-`preview.html` (also generated at `dist/index.html`) is a **self-contained HTML view**. Open it directly in a browser with WebGL 2, including offline. Three.js, styles, painted textures and the complete model are embedded. No external font or CDN requests. The separate GLB in `public/models` is also available for other uses. Run `npm run preview -- --port 4173` to serve the production build.
+`preview.html` reads the playlist from `src/music/` and the projects from the adjacent media folders. Keep the extracted folder together when opening the preview in a WebGL 2 browser. The production build in `dist/` embeds the music in `index.html` and includes its project media alongside it. Three.js, styles, painted textures and the complete model are embedded. No external font or CDN requests. The separate GLB in `public/models` is also available for other uses. Run `npm run preview -- --port 4173` to serve the production build.
 
 ## Models and source
 
@@ -56,7 +56,7 @@ The counter extends toward the bottom of the view. The menu is a smaller stitche
 
 The original seated camera is restored (38° vertical field of view, position 0 / 8 / 17.2); the scene is not scaled down. Lighting follows the restaurant reference through contrast: a local amber spotlight from the left, a warm central pool across the menu and sushi, small tungsten pools on the rear wall, and subdued neutral-warm fill. The ceiling and unlit parts of the room remain dark; lit wood and ceramic surfaces carry warm highlights instead of a uniform yellow tint. The Three.js backdrop replaces the original shoji and curtains with limewash, timber wainscoting, vertical Japanese menu slips, framed seafood prints and warm string bulbs. The poster and pennant art is bundled under `src/izakaya-assets`. The scene uses a local subset of [Yuji Boku](https://github.com/Kinutafontfactory/Yuji) for the brush lettering, with the SIL Open Font License alongside it. The textured wall finishes, menu strips and type are assembled locally without external requests. Moving sushi and belt tiles refresh both shadow maps on every rendered moving frame, preventing the previous twelve-frame shadow lag; paused scenes retain cached shadows. Stronger near-black contours and authored ink trim support the illustrative finish. A restrained 10% saturation boost keeps the painted palette rich. An orange-brown display grade reduces the yellow-green cast after tone mapping while preserving each pixel’s luminance, so the approved light positions, strengths and shadow contrast stay unchanged. Negative color channels are clamped before tone mapping. Both rear plate columns sit on a raised service ledge; mustard yellow joins the ceramic and lacquer colors. The sauce dish and chopstick dish are rebuilt with planar cut corners, visible chamfers and sloping inset basins rather than rounded box rims. Glass vessels use a thicker green-edged finish; PET sushi covers have separate thin-shell transparency, rolled lips and narrow painted glints. Food stays sharp through the covers. The oak counter has a clear protective varnish over the painted grain, with low-roughness clearcoat and a wood-only environment containing small warm rectangular emitters. Analytic rectangular lamp reflections follow the camera direction and retain firm edges without broad softbox blur or changing the approved lighting of the other props. Depth-of-field and broad cinematic softbox reflections are removed. The native `.blend` packs the same authored textures; web-specific ink, color grading and transparency tuning live in `src/main.js` and `src/materials.js`.
 
-On narrow portrait screens the scene widens its field of view; landscape gives the intended composition. A WebGL 2 capable browser and hardware acceleration are recommended. The standalone HTML is approximately 9 MB uncompressed, down from approximately 26 MB. The rendered scene including loop assemblies has approximately 111,000 vertices, down from approximately 418,000.
+On narrow portrait screens the scene widens its field of view; landscape gives the intended composition. A WebGL 2 capable browser and hardware acceleration are recommended. The rendered scene including loop assemblies has approximately 111,000 vertices, down from approximately 418,000.
 
 The scene uses the reference-reconstructed chef with squared shoulders, the 寿司 chest marking, and matching front and rear fabric detail. The model is built in `src/characters/createChefModel.ts` from profiles in `chef-shape.ts`. The two texture crops under `src/characters/textures` are embedded in the standalone build.
 
