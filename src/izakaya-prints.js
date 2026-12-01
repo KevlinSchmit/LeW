@@ -3,11 +3,11 @@ import * as THREE from 'three';
 import brushUrl from './izakaya-assets/yuji-boku-wall.woff2?inline';
 import brushLicense from './izakaya-assets/OFL-Yuji-Boku.txt?raw';
 
-const imageSources = import.meta.glob('./izakaya-assets/*.jpg', {
+const imageSources = import.meta.glob(['./music-photos/*.jpg','./music-extras/*.jpg'], {
   eager:true, query:'?inline', import:'default'
 });
 
-export async function loadIzakayaPrints() {
+export async function loadFontAndPlayerPhotos() {
   const brush = new FontFace('Yuji Boku', `url(${brushUrl}) format("woff2")`);
   // Keep the font notice in the standalone edition as well as in the source.
   document.head.append(document.createComment(brushLicense));

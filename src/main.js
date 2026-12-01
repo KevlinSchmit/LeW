@@ -28,7 +28,7 @@ import { createHoverLabel } from './hover-label.js';
 import { createMenuIntro } from './menu-intro.js';
 import { createTeaStory } from './tea-story.js';
 import { prepareEmptyCup } from './tea-water.js';
-import { loadIzakayaPrints } from './izakaya-prints.js';
+import { loadFontAndPlayerPhotos } from './izakaya-prints.js';
 import './style.css';
 
 const canvas = document.querySelector('#scene');
@@ -376,7 +376,7 @@ const loader = new GLTFLoader();
 const loadScene = loader.loadAsync(modelURL, (progress) => {
   if (progress.total) loading.querySelector('i').style.width = `${Math.min(95,progress.loaded/progress.total*95)}%`;
 });
-Promise.all([loadScene, createSushiChef(), loadIzakayaPrints()]).then(async ([gltf, chef, prints]) => {
+Promise.all([loadScene, createSushiChef(), loadFontAndPlayerPhotos()]).then(async ([gltf, chef, playerPhotos]) => {
   const model = gltf.scene;
   model.name = 'Sushi Counter — original Blender model';
   // Replace the embedded indigo character with an editable procedural chef.
@@ -534,7 +534,7 @@ Promise.all([loadScene, createSushiChef(), loadIzakayaPrints()]).then(async ([gl
     controls.enabled=lookMode;
     canvas.focus({preventScroll:true});
   });
-  playerInteraction = createPlayerInteraction(playerParts,camera,prints,document.querySelector('#mp3-status'),reducedMotion,sounds,(resized)=>{
+  playerInteraction = createPlayerInteraction(playerParts,camera,playerPhotos,document.querySelector('#mp3-status'),reducedMotion,sounds,(resized)=>{
     playerActive=false;
     introComplete=true;
     app.removeAttribute('data-mp3');

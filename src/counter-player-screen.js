@@ -104,18 +104,15 @@ export function createPlayerScreen(art){
 
   function draw(view){
     const {page,rows,selected,settingsValues,editingVolume,photo,photoIndex,photoCount}=view;
+    const isAlbum=page==='photos'||page==='extras';
     if(page==='playing')drawTrack(ctx,view);
     else {
-      if(page==='photos'){
+      if(isAlbum){
         ctx.fillStyle='#22271f';
         ctx.fillRect(0,0,width,height);
         cover(ctx,art[photo],6,headerHeight+5,width-12,height-headerHeight-11,'contain');
       } else {
         shading(ctx,'#e2e2c7','#c5c9ab',0,0,width,height);
-        if(page==='extras'){
-          words(ctx,'Playback controls',18,89,'bold 24px Arial',ink);
-          words(ctx,'Center · Play / pause',18,127,'21px Arial');
-        }
         const rowHeight=page==='settings' ? 36 : page==='playlist' ? 42 : 45;
         const visibleRows=Math.floor((height-headerHeight)/rowHeight);
         const start=Math.min(Math.max(0,selected-Math.floor(visibleRows/2)),Math.max(0,rows.length-visibleRows));
@@ -148,7 +145,7 @@ export function createPlayerScreen(art){
       ctx.fillStyle='#828870';
       ctx.fillRect(0,headerHeight-2,width,2);
       words(ctx,labels[page],width/2,21,'bold 23px "Courier New", monospace',ink,'center');
-      if(page==='photos') words(ctx,`${photoIndex+1}/${photoCount}`,width-14,21,'bold 19px "Courier New", monospace',ink,'right');
+      if(isAlbum) words(ctx,`${photoIndex+1}/${photoCount}`,width-14,21,'bold 19px "Courier New", monospace',ink,'right');
       else battery(ctx,ink,false);
     }
     // A fine LCD grid stays part of the screen texture at any camera angle.

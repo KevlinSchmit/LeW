@@ -3,10 +3,28 @@ import { createPlayerScreen } from './counter-player-screen.js';
 import { tracks } from './counter-playlist.js';
 
 const photos=[
-  {art:'sake-still-life',name:'Sake cups in afternoon light'},
-  {art:'grilled-octopus',name:'Grilled octopus'},
-  {art:'shrimp-tempura',name:'Shrimp tempura'},
+  {art:'city-portrait',name:'Portrait beneath curved balconies'},
+  {art:'beach-portrait',name:'Portrait by the beach at sunset'},
+  {art:'subway-portrait',name:'Portrait in a subway station'},
+  {art:'gold-jacket',name:'Gold jacket against a sparkling backdrop'},
+  {art:'shrine-path',name:'Portrait on a tree-lined shrine path'},
+  {art:'palm-trees',name:'Palm trees in the evening light'},
+  {art:'station-escalator',name:'Silhouettes on a station escalator'},
+  {art:'glass-towers',name:'Glass towers and a station canopy'},
+  {art:'train-platform',name:'Sunlight on a train platform'},
+  {art:'rainy-street',name:'A narrow street after the rain'},
+  {art:'row-houses',name:'Sunlit row houses seen from a car'},
 ];
+const albums={photos,extras:[
+  {art:'fruit-cakes',name:'Berry and citrus cakes'},
+  {art:'cream-dome',name:'Fruit-topped cream cake'},
+  {art:'tiramisu-slice',name:'A slice of tiramisu'},
+  {art:'tiramisu-tray',name:'A tray of tiramisu'},
+  {art:'caneles',name:'Assorted canelés'},
+  {art:'mango-layers',name:'Mango layer cake'},
+  {art:'brownies',name:'Chocolate brownies'},
+  {art:'pistachio-cookies',name:'Pistachio cookies'},
+]};
 const sections=['Playlists','Photos','Extras','Settings','Now Playing'];
 const pages=['playlist','photos','extras','settings','playing'];
 const playlistRows=['Back',...tracks];
@@ -28,6 +46,7 @@ export function createPlayerInteraction(parts,camera,art,status,reducedMotion,so
   const track=tracks[0];
   const view={page:'playing',rows:[],selected:0,index:0,count:tracks.length,track,
     seconds:0,duration:track.duration,playing:false,muted:false,photo:photos[0].art,photoIndex:0,photoCount:photos.length};
+  const albumIndex={photos:0,extras:0};
   let active, phase, pulse;
   let sectionIndex=0, playlistIndex=1, volumeIndex=1;
   let editingVolume=false;
@@ -123,14 +142,19 @@ export function createPlayerInteraction(parts,camera,art,status,reducedMotion,so
     view.settingsValues=['',percent(sounds.musicVolume),percent(sounds.volume),
       sounds.musicMuted?'On':'Off',sounds.muted?'On':'Off',sounds.allMuted?'On':'Off'];
     view.editingVolume=editingVolume;
+    const album=albums[view.page];
+    if(album){
+      view.photoIndex=albumIndex[view.page];
+      view.photoCount=album.length;
+      view.photo=album[view.photoIndex].art;
+    }
     screen.draw(view);
     if(!announce || !active)return;
     if(view.page==='playing'){
       status.textContent=`${view.message || (view.playing?'Now playing':'Paused')}. ${view.track.title} by ${view.track.artist}${view.muted?'. Muted.':'.'}`;
-    } else if(view.page==='photos'){
-      status.textContent=`Photo ${view.photoIndex+1} of ${photos.length}. ${photos[view.photoIndex].name}.`;
-    } else if(view.page==='extras')status.textContent='Press the center button to play or pause.';
-    else {
+    } else if(album){
+      status.textContent=`Photo ${view.photoIndex+1} of ${album.length}. ${album[view.photoIndex].name}.`;
+    } else {
       const row=view.rows[view.selected];
       const setting=view.page==='settings' ? view.settingsValues[view.selected] : '';
       status.textContent=`${view.page==='menu'?'Counter Music':sections[pages.indexOf(view.page)]}. ${row.title ?? row} selected.${setting ? ` ${setting}.` : ''}${editingVolume ? ' Use the arrow keys to adjust.' : ''}`;
@@ -222,11 +246,10 @@ export function createPlayerInteraction(parts,camera,art,status,reducedMotion,so
       if(action==='down'||action==='select'){
         if(music.paused)playMusic(); else pauseMusic();
       }
-    } else if(view.page==='photos'||view.page==='extras'){
+    } else if(albums[view.page]){
       if(action==='up')view.page='menu';
-      if(view.page==='photos'&&(action==='left'||action==='right')){
-        view.photoIndex=wrap(view.photoIndex+(action==='left'?-1:1),photos.length);
-        view.photo=photos[view.photoIndex].art;
+      else if(action==='left'||action==='right'){
+        albumIndex[view.page]=wrap(albumIndex[view.page]+(action==='left'?-1:1),albums[view.page].length);
       }
     } else if(view.page==='settings' && (volumeIndex===musicVolumeRow||volumeIndex===effectsVolumeRow)
       && (action==='left'||action==='right'||(editingVolume&&(action==='up'||action==='down')))){
