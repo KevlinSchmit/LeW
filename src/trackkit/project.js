@@ -29,7 +29,6 @@ export function mountTrackKit(paper, playback){
   },true);
   const crate=q('.tk-crate'),now=q('.tk-now');
   document.body.append(now);
-  let resumeCounter;
   function positionPlayer(){
     if(now.hidden)return;
     const rect=book.getBoundingClientRect();
@@ -41,12 +40,11 @@ export function mountTrackKit(paper, playback){
   }
   window.addEventListener('resize',positionPlayer);
 
-  function stop(){now.replaceChildren();now.hidden=true;resumeCounter?.();resumeCounter=null;}
+  function stop(){now.replaceChildren();now.hidden=true;}
   function play(song){
     stop();
     if(song.local){playback().toggleJournalTrack(song.title);return;}
     if(!/^\d+$/.test(song.id))return;
-    resumeCounter=playback().pauseForEmbed();
     const head=element('header','tk-player-head',now);
     element('strong','',head).textContent=song.title;
     element('small','',head).textContent=song.artist;

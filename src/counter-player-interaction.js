@@ -31,6 +31,7 @@ export function createPlayerInteraction(parts,camera,art,status,reducedMotion,so
   let active, phase, pulse;
   let sectionIndex=0, playlistIndex=1, volumeIndex=1;
   let editingVolume=false;
+  if (navigator.audioSession) navigator.audioSession.type='ambient';
   const music=new Audio(track.source);
   music.preload='metadata';
   const artwork=new Image();
@@ -47,26 +48,31 @@ export function createPlayerInteraction(parts,camera,art,status,reducedMotion,so
     music.muted=sounds.allMuted || sounds.musicMuted;
   }
   const startupEvents=['click','keydown'];
-  let pendingStart=true;
-  function cancelStartup(){
-    pendingStart=false;
-    for(const event of startupEvents)document.removeEventListener(event,retryStart,true);
-  }
+  let wantsMusic=true;
+  let retryOnGesture=false;
   function retryStart(){
-    if(pendingStart)playMusic();
+    if(retryOnGesture && wantsMusic && music.paused)playMusic();
   }
   function playMusic(){
     if(!view.track.source)return;
+    wantsMusic=true;
     syncVolume();
     const requested=view.track;
-    void music.play().then(cancelStartup).catch(error=>{
-      if(requested!==view.track || error.name==='AbortError')return;
-      if(error.name!=='NotAllowedError')view.message='Audio unavailable';
+    void music.play().then(()=>{
+      if(requested===view.track)retryOnGesture=false;
+    }).catch(error=>{
+      if(requested!==view.track || !wantsMusic || error.name==='AbortError')return;
+      retryOnGesture=error.name==='NotAllowedError';
+      if(!retryOnGesture)view.message='Audio unavailable';
       redraw(true);
     });
   }
+  function pauseMusic(){
+    wantsMusic=false;
+    retryOnGesture=false;
+    music.pause();
+  }
   function chooseTrack(index){
-    cancelStartup();
     const next=tracks[index];
     music.pause();
     view.index=index;
@@ -98,8 +104,11 @@ export function createPlayerInteraction(parts,camera,art,status,reducedMotion,so
   for(const event of ['play','pause'])music.addEventListener(event,playbackChanged);
   music.addEventListener('ended',nextPlayable);
   for(const event of startupEvents)document.addEventListener(event,retryStart,true);
-  retryStart();
-  function visibilityChanged(){if(document.hidden)music.pause();}
+  playMusic();
+  function visibilityChanged(){
+    if(!document.hidden && wantsMusic && music.paused && !music.ended)playMusic();
+  }
+  window.addEventListener('focus',visibilityChanged);
   document.addEventListener('visibilitychange',visibilityChanged);
 
   function redraw(announce=false){
@@ -211,7 +220,7 @@ export function createPlayerInteraction(parts,camera,art,status,reducedMotion,so
       if(action==='up')view.page='menu';
       if(action==='left'||action==='right')chooseTrack(wrap(view.index+(action==='left'?-1:1),tracks.length));
       if(action==='down'||action==='select'){
-        if(music.paused)playMusic(); else music.pause();
+        if(music.paused)playMusic(); else pauseMusic();
       }
     } else if(view.page==='photos'||view.page==='extras'){
       if(action==='up')view.page='menu';
@@ -332,12 +341,15 @@ export function createPlayerInteraction(parts,camera,art,status,reducedMotion,so
     const index=tracks.findIndex(t=>t.title===title);
     if(index<0)return;
     if(index!==view.index)chooseTrack(index);
-    else if(music.paused)playMusic();else music.pause();
+    else if(music.paused)playMusic();else pauseMusic();
   }
-  function pauseForEmbed(){
-    const resume=!music.paused;
-    cancelStartup();music.pause();
-    return ()=>{if(resume)playMusic();};
+  function dispose(){
+    wantsMusic=false;
+    for(const event of startupEvents)document.removeEventListener(event,retryStart,true);
+    window.removeEventListener('focus',visibilityChanged);
+    document.removeEventListener('visibilitychange',visibilityChanged);
+    music.removeEventListener('ended',nextPlayable);
+    music.pause();
   }
-  return {toggleJournalTrack,pauseForEmbed,player,begin,dismiss,click,key,canPoint,update,syncMute(){syncVolume();redraw();},dispose(){cancelStartup();music.pause();document.removeEventListener('visibilitychange',visibilityChanged);}};
+  return {toggleJournalTrack,player,begin,dismiss,click,key,canPoint,update,syncMute(){syncVolume();redraw();},dispose};
 }
