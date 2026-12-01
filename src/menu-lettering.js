@@ -1,6 +1,7 @@
 // Outline traces of the reference's detached handwritten letters.
 // Coordinates share a nominal baseline at y = 24, with each letter's original proportions.
 const letters = {
+  I:[10,'M2.4 3.3Q6 2.8 9.6 2.6L9.2 4.3L6.7 4.7L5.3 22L8.3 21.6L8.1 23.4Q4.8 24.2 .6 24.1L.9 22.5L3.3 22.2L4.7 4.9L2 5.2Z'],
   L:[14,'M2 3Q3 2 4 3L3 22Q8 22 13 21L14 23Q8 25 1 24Z'],
   O:[18,'M10 2Q18 1 18 11Q18 22 10 25Q1 27 0 17Q0 6 8 2ZM10 4Q4 5 2 15Q1 24 8 23Q15 21 16 12Q17 3 10 4Z'],
   T:[17,'M1 5L18 4L17 6L11 7L7 24L5 24L9 7L1 8Z'],

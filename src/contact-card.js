@@ -94,6 +94,9 @@ export function createContactInteraction(model,camera,chef,kitchen,idles,reduced
   const view=document.querySelector('#contact-view');
   const panel=view.querySelector('article');
   const close=panel.querySelector('button');
+  for(const heading of panel.querySelectorAll('.contact-details strong')){
+    paintLabel(heading.querySelector('canvas'),heading.textContent.trim(),1.4,'#563124',0);
+  }
   paintLabel(close.querySelector('canvas'),'Back to Explore',1,'#432e21',0);
   const desk=vec(terminal.position.x-1.32,.056,new THREE.Box3().setFromObject(terminal).max.z+.57);
   const flat=new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI/2,.18,0,'YXZ'));
@@ -193,8 +196,14 @@ export function createContactInteraction(model,camera,chef,kitchen,idles,reduced
   view.addEventListener('click',event=>{if(event.target===view)dismiss();});
   view.addEventListener('keydown',event=>{
     if(event.key!=='Tab')return;
-    event.preventDefault();
-    close.focus({preventScroll:true});
+    const first=panel.querySelector('a');
+    if(event.shiftKey && (document.activeElement===first || document.activeElement===panel)){
+      event.preventDefault();
+      close.focus();
+    } else if(!event.shiftKey && document.activeElement===close){
+      event.preventDefault();
+      first.focus();
+    }
   });
 
   return {bell,card,begin,dismiss,
