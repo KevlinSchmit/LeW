@@ -145,13 +145,11 @@
   touch-action:manipulation;
 }
 #contact-accept:focus-visible{outline:none}
-#contact-view{position:absolute;inset:0;z-index:7;display:grid;place-items:center}
+#contact-view{position:absolute;inset:0;z-index:7;display:grid;place-items:center;background:#21140a68}
 #contact-view article{
   position:relative;
   outline:none;
-  box-shadow:0 0 0 100vmax #21140a68;
-}
-#contact-view article{
+  backface-visibility:hidden;
   container-type:inline-size;
   background:linear-gradient(117deg,#f7ebcf,#ecdfc3 58%,#e2cfab);
   color:#432e21;

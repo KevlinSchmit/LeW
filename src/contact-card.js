@@ -174,7 +174,7 @@ export function createContactInteraction(model,camera,chef,kitchen,idles,reduced
     setPhase('opening');
   }
   function dismiss() {
-    if(phase!=='reading' && phase!=='offered')return;
+    if(!['offered','opening','turning','reading'].includes(phase))return;
     sounds.play('cardstock',.42,.20,.88);
     accept.hidden=true;
     outline.visible=false;
@@ -188,6 +188,7 @@ export function createContactInteraction(model,camera,chef,kitchen,idles,reduced
     const fraction=Math.min(camera.aspect<1 ? .88 : .70,.76*width/(height*camera.aspect));
     const distance=width/(2*fraction*tangent*camera.aspect)+thickness/2;
     goal.set(0,0,-distance).applyQuaternion(camera.quaternion).add(camera.position);
+    view.style.perspective=`${innerHeight/(2*tangent)}px`;
     panel.style.width=`${fraction*100}vw`;
     panel.style.height=`${fraction*camera.aspect*height/width*100}vh`;
   }
@@ -236,16 +237,27 @@ export function createContactInteraction(model,camera,chef,kitchen,idles,reduced
         }
       } else if(phase==='offered'){
         guide();
-      } else if(phase==='opening' || phase==='reading'){
-        const u=phase==='reading' ? 1 : ease(elapsed,0,reducedMotion ? .26 : 1.0);
+      } else if(phase==='opening'){
+        const u=ease(elapsed,0,reducedMotion ? .26 : 1.0);
         frameCard();
         card.position.copy(from).lerp(goal,u);
         card.quaternion.copy(fromRotation).slerp(camera.quaternion,u);
         face.material.emissiveIntensity=.58+.23*u;
-        if(phase==='opening' && u===1){
-          setPhase('reading');
+        if(u===1)setPhase('turning');
+      } else if(phase==='turning' || phase==='reading'){
+        const turn=phase==='reading' ? 1 : ease(elapsed,.48,reducedMotion ? .76 : 1.43);
+        frameCard();
+        card.position.copy(goal);
+        card.quaternion.copy(camera.quaternion);
+        card.rotateY(Math.PI*turn);
+        if(phase==='turning' && turn>.5){
+          panel.style.transform=`rotateY(${(turn-1)*180}deg)`;
           view.hidden=false;
-          panel.focus({preventScroll:true});
+          panel.inert=turn<1;
+          if(turn===1){
+            setPhase('reading');
+            panel.focus({preventScroll:true});
+          }
         }
       } else if(phase==='closing'){
         const u=ease(elapsed,0,reducedMotion ? .30 : 1.20);
