@@ -63,9 +63,24 @@ function read(source: PixelSource, x: number, y: number): RGB {
     mix(source.data[offset+line+c],source.data[offset+line+4+c],fx),fy)) as RGB;
 }
 
+// Map the vertical name into the same chest coordinates as the jacket panels.
+function jacketNameMask() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 84;
+  canvas.height = 164;
+  const pen = canvas.getContext('2d')!;
+  pen.font = '72px "Kaiti SC", "Songti SC", "Noto Serif CJK SC", serif';
+  pen.fillRect(0,0,84,164);
+  pen.fillStyle = 'white';
+  pen.textAlign = 'center';
+  pen.fillText('汪',42,69);
+  pen.fillText('林',42,147);
+  return pen.getImageData(0,0,84,164);
+}
+
 function bake(def: Surface, reference: ChefTextures): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  const w = canvas.width = def.id === 'torso' || def.id === 'head' ? 512 : 256;
+  const w = canvas.width = def.id === 'torso' ? 1024 : def.id === 'head' ? 512 : 256;
   const h = canvas.height = def.rows.at(-1)![0]-def.rows[0][0] > 180 ? 512 : 256;
   const ctx = canvas.getContext('2d')!;
   const buffer = ctx.createImageData(w,h);
@@ -78,6 +93,7 @@ function bake(def: Surface, reference: ChefTextures): THREE.CanvasTexture {
     return read(reference.front,centerX-518+sign*(center+lateral*mix(12,6,station)),safeY-8);
   };
   const jacket=def.id==='torso' || def.id.startsWith('sleeve-');
+  const nameMask = def.id === 'torso' ? jacketNameMask() : null;
   const wristColor = forearm || hand ? armSample(516,0) : null;
   for (let j=0; j<h; j++) {
     const v = j/(h-1);
@@ -101,6 +117,8 @@ function bake(def: Surface, reference: ChefTextures): THREE.CanvasTexture {
       }
       let sampleX = x;
       let sampleY = y;
+      const nameArea = nameMask && x>=27 && x<69 && y>=260 && y<342 && Math.cos(theta)>0;
+      if (nameArea) sampleX += 44; // Sample unprinted cloth underneath the new name.
       if(def.id==='neck' && y>177){
         // Keep white pixels from the photographed collar out of the throat.
         // Follow the taper of exposed skin in the reference on both sides.
@@ -118,8 +136,7 @@ function bake(def: Surface, reference: ChefTextures): THREE.CanvasTexture {
       if (def.kind === 'skin' && def.id !== 'head' && source[0]-source[2]<(def.id==='neck'?27:18)) weight=0;
       if (def.kind === 'cloth' && source[0]-source[2]>37) weight=0;
       if (def.kind === 'cloth' && source[0]<145) {
-        const isLettering = def.id==='torso' && x>27 && x<69 && y>260 && y<342;
-        if (!isLettering) weight *= smooth(121,147,source[0]);
+        weight *= smooth(121,147,source[0]);
       }
       if (def.kind === 'shoe' && source[0]>95) weight *= 1-smooth(95,123,source[0]);
       if (def.id==='cap' && y<27 && Math.abs(x)>20) weight *= .5;
@@ -151,10 +168,8 @@ function bake(def: Surface, reference: ChefTextures): THREE.CanvasTexture {
         weight=1;
       }
       if(jacket) {
-        // Keep the reference calligraphy. Let the animated panel normals carry
-        // most of the folds instead of projecting static photographic shadows.
-        const lettering=def.id==='torso' && x>27 && x<69 && y>260 && y<342
-          ? (1-smooth(88,161,source[0]))*smooth(.20,.58,Math.cos(theta)) : 0;
+        const lettering = nameArea
+          ? read(nameMask!, (x-27)*2, (y-260)*2)[0]/255 : 0;
         const fiber=mix(back[0],source[0],weight)-205;
         const grain=THREE.MathUtils.clamp(fiber*.23,-10,7);
         const sleeveSeam=def.id.startsWith('sleeve-')
@@ -163,7 +178,7 @@ function bake(def: Surface, reference: ChefTextures): THREE.CanvasTexture {
               13*gauss(y-299+.64*(Math.abs(x)-53)+5,5.8)*gauss(Math.abs(x)-57,29)
               +11*gauss(Math.abs(x)-48-.25*(y-387)+3,4.3)*gauss(y-392,47));
         const base=[234,229,216];
-        for(let c=0;c<3;c++) source[c]=mix(base[c]+grain-sleeveSeam,source[c],lettering);
+        for(let c=0;c<3;c++) source[c]=mix(base[c]+grain-sleeveSeam,[46,41,35][c],lettering);
         weight=1;
       }
       const offset = (j*w+i)*4;

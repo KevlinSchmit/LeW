@@ -39,8 +39,11 @@ export function createPlayerInteraction(parts,camera,art,status,reducedMotion,so
   view.artwork=artwork;
   let pageSince=0, previousPage='', lastFrame=-1;
 
+  function trackVolume(){
+    return Math.min(1,sounds.musicLevel*(view.track.playbackGain ?? 1));
+  }
   function syncVolume(){
-    music.volume=sounds.musicLevel;
+    music.volume=trackVolume();
     music.muted=sounds.allMuted || sounds.musicMuted;
   }
   const startupEvents=['click','keydown'];
@@ -277,7 +280,7 @@ export function createPlayerInteraction(parts,camera,art,status,reducedMotion,so
   }
 
   function update(dt){
-    const target=sounds.musicLevel;
+    const target=trackVolume();
     if(music.volume!==target){
       const delta=target-music.volume;
       music.volume=Math.abs(delta)<.0002?target:music.volume+delta*(1-Math.exp(-8*dt));

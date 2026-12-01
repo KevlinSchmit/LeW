@@ -18,7 +18,8 @@ export function createCounterPaper(id, title, dismiss) {
   const paper = overlay.querySelector('article');
   const scroll = overlay.querySelector('.sushi-paper-window') || paper;
   const exit = overlay.querySelector('.paper-exit');
-  paintLabel(paper.querySelector('h2 canvas'), title, 1.68);
+  const heading = paper.querySelector('h2 canvas');
+  if (heading) paintLabel(heading, title, 1.68);
   paintLabel(exit.querySelector('canvas'), 'Back to Explore', 1);
   if (scroll !== paper) applyTeaPaperStock(paper);
   exit.addEventListener('click', dismiss);

@@ -1,3 +1,4 @@
+import { createArtFocus } from './wall-gallery.js';
 import { assignPlateProjects } from './sushi/projects.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -129,7 +130,7 @@ centerTopLight.shadow.bias=-.0002;
 centerTopLight.shadow.normalBias=.02;
 centerTopLight.shadow.radius=1;
 scene.add(centerTopLight,centerTopLight.target);
-// No depth-of-field: every painted asset should remain readable.
+// Use the existing depth buffer to soften distant room surfaces in the final pass.
 const renderSize = new THREE.Vector2();
 renderer.getDrawingBufferSize(renderSize);
 const sceneTarget = new THREE.WebGLRenderTarget(renderSize.x, renderSize.y, { type: THREE.HalfFloatType });
@@ -141,6 +142,8 @@ const finishMaterial = new THREE.ShaderMaterial({
     image: { value: sceneTarget.texture }, depth: { value: sceneTarget.depthTexture },
     pixel: { value: new THREE.Vector2(1/renderSize.x,1/renderSize.y) },
     cameraNear: { value: camera.near }, cameraFar: { value: camera.far },
+    viewToWorld: { value: camera.matrixWorld }, inverseProjection: { value: camera.projectionMatrixInverse },
+    wallExtent: { value: roomHalfWidth }, artFocusAmount: { value: 0 },
     hoverMask: { value: null }, hoverBounds: { value: new THREE.Vector4() },
     hoverPointer: { value: new THREE.Vector2() }, hoverHitDepth: { value: 0 },
     hoverStrength: { value: 0 }, pixelRatio: { value: renderer.getPixelRatio() },
@@ -155,6 +158,8 @@ const finishMaterial = new THREE.ShaderMaterial({
     uniform vec2 pixel;
     uniform float cameraNear;
     uniform float cameraFar;
+    uniform mat4 viewToWorld, inverseProjection;
+    uniform float wallExtent, artFocusAmount;
     uniform sampler2D hoverMask;
     uniform vec4 hoverBounds;
     uniform vec2 hoverPointer;
@@ -166,6 +171,23 @@ const finishMaterial = new THREE.ShaderMaterial({
       float d=texture2D(depth,vUv).x;
       float distance=-perspectiveDepthToViewZ(d,cameraNear,cameraFar);
       vec3 color=texture2D(image,vUv).rgb;
+      vec4 viewPoint=inverseProjection*vec4(vUv*2.-1.,d*2.-1.,1.);
+      vec3 world=(viewToWorld*vec4(viewPoint.xyz/viewPoint.w,1.)).xyz;
+      float walls=max(smoothstep(17.,23.,-world.z),smoothstep(wallExtent-2.,wallExtent-.8,abs(world.x)));
+      float backdrop=max(walls,smoothstep(12.,13.,world.y))*smoothstep(11.,24.,distance)*(1.-artFocusAmount);
+      if(backdrop>0.){
+        vec3 sum=color*2.;
+        float weights=2.;
+        for(int i=0;i<8;i++){
+          float angle=float(i)*.785398;
+          vec2 uv=vUv+vec2(cos(angle),sin(angle))*pixel*pixelRatio*1.45;
+          float sampleZ=-perspectiveDepthToViewZ(texture2D(depth,uv).x,cameraNear,cameraFar);
+          float weight=smoothstep(distance-3.,distance-1.,sampleZ);
+          sum+=weight*texture2D(image,uv).rgb;
+          weights+=weight;
+        }
+        color=mix(color,sum/weights,backdrop*.86);
+      }
       // Broken ink contours at occlusion boundaries; not every surface is outlined.
       float edge=0.;
       for(int i=0;i<8;i++){
@@ -221,6 +243,7 @@ function renderScene() {
   renderer.setRenderTarget(sceneTarget);
   renderer.render(scene,camera);
   const uniforms = finishMaterial.uniforms;
+  uniforms.artFocusAmount.value = artFocus.focusAmount;
   uniforms.cameraNear.value = camera.near;
   uniforms.cameraFar.value = camera.far;
   uniforms.teaLipActive.value = teaActive && teaStory.pouring;
@@ -248,7 +271,7 @@ function renderScene() {
     raycaster.setFromCamera(pointer,camera);
     pageControl=Boolean(directory.actionAt(raycaster));
   }
-  const cursor = (pageControl || conveyor.isSurface(picked) || canClick || playerControl || experienceActive && experience.canPoint) ? 'pointer'
+  const cursor = (artFocus.active || picked?.userData.artSize || pageControl || conveyor.isSurface(picked) || canClick || playerControl || experienceActive && experience.canPoint) ? 'pointer'
     : introComplete && lookMode ? (orbitDragging ? 'grabbing' : 'grab') : 'default';
   if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor;
   renderer.setRenderTarget(null);
@@ -321,6 +344,12 @@ const seatOffset = new THREE.Quaternion();
 const seatEuler = new THREE.Euler(0,0,0,'YXZ');
 const seatYaw = THREE.MathUtils.degToRad(7);
 const seatPitch = THREE.MathUtils.degToRad(3.55);
+const artFocus = createArtFocus(camera,reducedMotion,()=>{
+  introComplete=true;
+  controls.enabled=lookMode;
+  clearPointer();
+  canvas.focus({preventScroll:true});
+});
 const raycaster = new THREE.Raycaster();
 const rayPoint = new THREE.Vector2();
 canvas.inert = true;
@@ -400,7 +429,7 @@ Promise.all([loadScene, createSushiChef(), loadIzakayaPrints()]).then(async ([gl
   roomShell = ['RoomRoof','RoomBack','RoomLeft','RoomRight'].map(name=>model.getObjectByName(name));
   const [roof,back,left,right] = roomShell;
   const walnut = back.children.find(m=>m.material?.name.includes('walnut')).material;
-  installIzakayaBackdrop(roof,back,left,right,roomHalfWidth,prints);
+  installIzakayaBackdrop(roof,back,left,right,roomHalfWidth);
   const bounds = new THREE.Box3();
   const architecture = model.children.find(node=>node.name.startsWith('RESTAURANT'));
   // Repeat the existing counter planks and edging at their original grain scale.
@@ -637,7 +666,8 @@ tourButton.addEventListener('click',()=>{
 controls.addEventListener('start',()=>{orbitDragging=true;if(overview)controls.autoRotate=false;});
 controls.addEventListener('end',()=>{orbitDragging=false;});
 let hintTimeout;
-function showHint(label) {
+function showHint(label, prominent=false) {
+  hint.classList.toggle('prominent',prominent);
   hint.textContent = label;
   hint.classList.toggle('visible',!!label);
   clearTimeout(hintTimeout);
@@ -676,7 +706,7 @@ function pickAt(clientX,clientY){
   });
   if(!hit)return null;
   let root=hit.object;
-  while(!condiments?.targets.has(root) && root.parent && root.parent!==window.__sushi.model && root.parent!==plateStack)root=root.parent;
+  while(!root.userData.artSize && !condiments?.targets.has(root) && root.parent && root.parent!==window.__sushi.model && root.parent!==plateStack)root=root.parent;
   return root;
 }
 const experienceLabelAnchor=new THREE.Vector3();
@@ -727,14 +757,8 @@ function startCounterStory(kind, source) {
   controls.enabled=false;
   clearPointer();
 }
-function openExperience() {
-  if (!introComplete || overview || !experience.begin()) return;
-  experienceActive=true;
-  introComplete=false;
-  app.dataset.experience='';
-  controls.enabled=false;
-  clearPointer();
-  canvas.focus({preventScroll:true});
+function showExperienceNotice() {
+  if (introComplete && !overview) showHint('Experience is coming soon!',true);
 }
 function openPlayer() {
   if (!introComplete || overview || !playerInteraction.begin()) return;
@@ -756,7 +780,7 @@ function openContact(fromTable=false) {
   controls.enabled=false;
   clearPointer();
 }
-hoverLabel.addEventListener('click',openExperience);
+hoverLabel.addEventListener('click',showExperienceNotice);
 hoverLabel.addEventListener('pointerleave',clearPointer);
 function pointerTravel(event) {
   return Math.hypot(event.clientX-pointerDown.x,event.clientY-pointerDown.y);
@@ -792,6 +816,7 @@ canvas.addEventListener('click',event=>{
     return;
   }
   if (event.detail && pointerTravel(event)>6) return;
+  if (artFocus.active) {artFocus.leave();return;}
   if (experienceActive) {
     setPickRay(event.clientX,event.clientY);
     experience.click(rayPoint);
@@ -804,6 +829,13 @@ canvas.addEventListener('click',event=>{
   }
   if (!introComplete) return;
   const picked = pickAt(event.clientX,event.clientY);
+  if(picked?.userData.artSize){
+    artFocus.begin(picked);
+    introComplete=false;
+    controls.enabled=false;
+    clearPointer();
+    return;
+  }
   if(condiments.begin(picked)){
     introComplete=false;
     app.dataset.condiment='';
@@ -816,7 +848,7 @@ canvas.addEventListener('click',event=>{
   else if (picked === contact.bell || picked === contact.card) openContact(picked===contact.card);
   else if (picked === playerInteraction.player) openPlayer();
   else if (!overview && plates.includes(picked) && isFrontDish(picked)) startCounterStory('sushi',picked);
-  else if (picked === experience.column) openExperience();
+  else if (picked === experience.column) showExperienceNotice();
 });
 function clearPointer() {
   pointerOnCanvas=false;
@@ -847,6 +879,10 @@ window.addEventListener('keydown',(event) => {
     return;
   }
   if(event.code==='KeyM' && (event.metaKey || event.ctrlKey || event.altKey))return;
+  if(artFocus.active){
+    if(event.code==='Escape'){event.preventDefault();artFocus.leave();}
+    return;
+  }
   if(contactActive) {
     if(event.code==='Escape') {
       event.preventDefault();
@@ -899,7 +935,7 @@ window.addEventListener('keydown',(event) => {
     reopenMenu();
   }
   if (event.code === 'KeyT' && document.activeElement === canvas) pourTea();
-  if (event.code === 'KeyE' && document.activeElement === canvas) openExperience();
+  if (event.code === 'KeyE' && document.activeElement === canvas) showExperienceNotice();
   if (event.code === 'KeyM' && document.activeElement === canvas) openPlayer();
   if (event.code === 'KeyC' && document.activeElement === canvas) openContact();
 });
@@ -916,7 +952,7 @@ function resizeDrawingBuffer() {
 function resize() {
   camera.aspect = innerWidth/innerHeight;
   // Portrait retains the entire counter, rather than silently cropping its objects.
-  const focused=condiments?.active || teaActive || counterStoryActive || experienceActive || playerActive || contactActive;
+  const focused=artFocus.active || condiments?.active || teaActive || counterStoryActive || experienceActive || playerActive || contactActive;
   if (!lookMode && !focused) seatedPose();
   else if (!focused) {
     camera.fov = camera.aspect<1 ? (overview ? 70 : 69) : (overview ? 48 : 38);
@@ -963,7 +999,9 @@ function animate(now) {
   }
   if (playerInteraction.update(dt)) renderer.shadowMap.needsUpdate = true;
   if (!playerActive && !contactActive) {
-    if(condiments.active){
+    if(artFocus.active){
+      artFocus.update(dt);
+    }else if(condiments.active){
       condiments.update(dt);
       renderer.shadowMap.needsUpdate=true;
     }else if (teaActive) {

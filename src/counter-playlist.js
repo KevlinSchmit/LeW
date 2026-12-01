@@ -19,10 +19,12 @@ const ambience={
   title:'vintage jazz on a rainy 1940s night | cozy ambience to relax',
   artist:'Lepreezy',
   duration:2096,
+  playbackGain:1.4,
   source, artwork,
 };
 
 export const tracks=[
+  ambience,
   { title:"Pure Imagination (Live)", artist:"Langston Hughes II", duration:349.728, source:audio0, artwork:cover0 },
   { title:"jazz is for ordinary people", artist:"berlioz", duration:164.04898, source:audio2, artwork:cover2 },
   { title:"Only With You", artist:"山下達郎", duration:223.869388, source:audio1, artwork:cover1 },
@@ -30,5 +32,4 @@ export const tracks=[
   { title:"Cool Cat", artist:"Queen", duration:209.031837, source:audio4, artwork:cover4 },
   { title:"Massachusetts", artist:"Bee Gees", duration:142.915918, source:audio5, artwork:cover5 },
   { title:"Bali", artist:"Schoolgirl byebye", duration:167.016, source:audio6, artwork:cover6 },
-  ambience,
 ];

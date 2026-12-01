@@ -1,3 +1,4 @@
+import resumePdf from './resume/Leanne-Wang-Resume.pdf?inline';
 import {mountLuoriea} from './luoriea/project.js';
 import {mountTrackKit} from './trackkit/project.js';
 import { mountSoundscape } from './soundscape/project.js';
@@ -36,6 +37,7 @@ export function createCounterStories(model, camera, renderer, menu, sounds, {onC
   let stackTop = .008;
   const receipt = createCounterReceipt(terminal);
   const resumeSheet = createCounterPaper('resume-story','Resume',dismiss);
+  resumeSheet.paper.querySelector('a[download]').href = resumePdf;
   const sushiSheet = createCounterPaper('sushi-story','Sushi at the counter',dismiss);
   const sushiPicture = sushiSheet.paper.querySelector('img');
   const duoMart = mountDuoMart(sushiSheet.paper);
