@@ -6,7 +6,7 @@ try {
  page.setDefaultTimeout(120000);
  page.on('pageerror',e=>console.log('PAGE ERROR:',e.message));
  page.on('console',m=>{if(m.type()==='error')console.log('CONSOLE:',m.text());});
- await page.route('http://127.0.0.1:4173/',route=>route.fulfill({path:resolve('dist/index.html'),contentType:'text/html'}));
+ await page.route('http://127.0.0.1:4173/',route=>route.fulfill({path:resolve('dist/offline.html'),contentType:'text/html'}));
  await page.goto('http://127.0.0.1:4173/');
  await page.waitForFunction(()=>document.body.dataset.ready==='true',null,{timeout:120000});
  await page.locator('#motion').click();

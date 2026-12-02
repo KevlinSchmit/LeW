@@ -2,3 +2,4 @@
 preview.html linguist-generated=true -whitespace
 *.glb binary
 *.blend binary
+offline.html linguist-generated=true -whitespace

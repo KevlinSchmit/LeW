@@ -30,10 +30,8 @@ export async function createSushiChef() {
     const material = mesh.material;
     const kind = mesh.userData.materialId;
     const id = mesh.userData.componentId;
-    // The seated composition crops at the sash. The full leg rig remains
-    // available in the orbit view and keeps the feet planted during retrieval.
+    // The seated composition crops at the sash.
     if (/^(apron|knot|tail-|trousers|leg-|shoe-)/.test(id)) {
-      mesh.userData.overviewOnly=true;
       mesh.visible=false;
     }
     mesh.userData.noOutline = material.side !== FrontSide;

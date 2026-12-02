@@ -102,6 +102,7 @@ export function createPlayerScreen(art){
   map.anisotropy=4;
   const material=new THREE.MeshBasicMaterial({name:'MP3 backlit LCD',map,toneMapped:false});
 
+  const albumImages=new Map();
   function draw(view){
     const {page,rows,selected,settingsValues,editingVolume,photo,photoIndex,photoCount}=view;
     const isAlbum=page==='photos'||page==='extras';
@@ -110,7 +111,14 @@ export function createPlayerScreen(art){
       if(isAlbum){
         ctx.fillStyle='#22271f';
         ctx.fillRect(0,0,width,height);
-        cover(ctx,art[photo],6,headerHeight+5,width-12,height-headerHeight-11,'contain');
+        let image=albumImages.get(photo);
+        if(!image){
+          image=new Image();
+          albumImages.set(photo,image);
+          image.onload=()=>{if(view.photo===photo)draw(view);};
+          image.src=art[photo];
+        }
+        if(image.complete && image.naturalWidth)cover(ctx,image,6,headerHeight+5,width-12,height-headerHeight-11,'contain');
       } else {
         shading(ctx,'#e2e2c7','#c5c9ab',0,0,width,height);
         const rowHeight=page==='settings' ? 36 : page==='playlist' ? 42 : 45;

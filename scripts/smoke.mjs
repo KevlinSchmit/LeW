@@ -19,7 +19,7 @@ try {
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
   page.on('request',r=>{if(/^https?:/.test(r.url()) && !r.isNavigationRequest())network.push(r.url());});
-  await page.route('http://127.0.0.1:4173/',route=>route.fulfill({path:resolve('dist/index.html'),contentType:'text/html'}));
+  await page.route('http://127.0.0.1:4173/',route=>route.fulfill({path:resolve('dist/offline.html'),contentType:'text/html'}));
   await page.addInitScript(()=>{
     const observed=window.__menuPageTurns={opening:false,placing:false};
     function sample(){
@@ -40,12 +40,12 @@ try {
   const explore=page.getByRole('button',{name:'START EXPLORING →'});
   await explore.waitFor({state:'visible'});
   const intro=await page.evaluate(()=>{
-    const {model,camera,controls}=window.__sushi;
+    const {model,camera}=window.__sushi;
     const menu=model.children.find(part=>part.name.startsWith('MENU'));
     const {left,top,right,bottom}=document.querySelector('#start-exploring').getBoundingClientRect();
     return {uuid:menu.uuid, open:menu.getObjectByName('Front cover hinge').rotation.z,
       framed:left>0 && top>0 && right<innerWidth && bottom<innerHeight,
-      locked:!controls.enabled && document.querySelector('#scene').inert,
+      locked:document.querySelector('#scene').inert,
       camera:camera.position.toArray()};
   });
   assert.ok(intro.open>3 && intro.framed && intro.locked,'The original book opens in frame before the scene unlocks');
@@ -73,10 +73,10 @@ try {
   const back=page.getByRole('button',{name:'BACK TO EXPLORE →'});
   await back.waitFor({state:'visible'});
   assert.ok(await page.evaluate(uuid=>{
-    const {model,controls}=window.__sushi;
+    const {model}=window.__sushi;
     const books=model.children.filter(part=>part.name.startsWith('MENU'));
     return books.length===1 && books[0].uuid===uuid && books[0].getObjectByName('Front cover hinge').rotation.z>3
-      && document.querySelector('#scene').inert && !controls.enabled;
+      && document.querySelector('#scene').inert;
   },intro.uuid),'Clicking the tabletop lifts and reopens the same book with counter controls locked');
   const paperClick=await page.evaluate(()=>{
     const {model,camera}=window.__sushi;
@@ -154,7 +154,7 @@ try {
       renderCamera.aspect=aspect;
       renderCamera.position.z=aspect<1 ? 26 : 17.2;
       renderCamera.fov=aspect<1 ? 69 : 38;
-      renderCamera.lookAt(window.__sushi.controls.target);
+      renderCamera.lookAt(window.__sushi.seatTarget);
       renderCamera.updateProjectionMatrix();
       renderCamera.updateMatrixWorld();
       return returns.children.every(mesh=>{
@@ -403,7 +403,7 @@ try {
         if(/Bottle glass|Clear molded/.test(material.name))glass.push(material.name);
       }
     });
-    return {menu:box(root('MENU')),table:box(root('RESTAURANT')),visibleReceipt,lcd,textures,glass:[...new Set(glass)],columns,palette:[...palette],camera:{fov:window.__sushi.camera.fov,position:window.__sushi.camera.position.toArray(),target:window.__sushi.controls.target.toArray()}};
+    return {menu:box(root('MENU')),table:box(root('RESTAURANT')),visibleReceipt,lcd,textures,glass:[...new Set(glass)],columns,palette:[...palette],camera:{fov:window.__sushi.camera.fov,position:window.__sushi.camera.position.toArray(),target:window.__sushi.seatTarget.toArray()}};
   });
   assert.ok(assets.vertices<250000,'Simple game-asset geometry stays below 250k scene vertices');
   assert.ok(artDirection.menu.width<3.8,'Menu is smaller than the original oversized book');
@@ -561,10 +561,7 @@ try {
   const paused=await page.evaluate(()=>window.__sushi.plates[0].position.x);
   await page.waitForTimeout(700);
   assert.equal(await page.evaluate(()=>window.__sushi.plates[0].position.x),paused,'Pausing stops the conveyor');
-  await page.getByRole('button',{name:'360° view'}).click();
-  assert.ok(await page.evaluate(()=>window.__sushi.overview && window.__sushi.controls.maxAzimuthAngle===Infinity));
-  await page.keyboard.press('ArrowRight');
-  await page.getByRole('button',{name:'Back to seat'}).click();
+  assert.equal(await page.locator('#tour').count(),0);
   assert.deepEqual(await page.evaluate(()=>window.__sushi.camera.position.toArray()),[0,8,17.2]);
   await page.locator('#scene').focus();
   await page.keyboard.press('Space');

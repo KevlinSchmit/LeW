@@ -10,7 +10,7 @@ const projects = [
   ['Track Kit','Track Kit','A listening journal for favorite songs and everyday moods, with crayons and playable record stickers.'],
   ['LuOriea','LuOriea','Fans, tea leaves and lidded cups bring Chinese tea rituals to a collection of tins and sachets.'],
 ];
-const stickerUrls=import.meta.glob('./directory-art/*.png',{eager:true,query:'?inline',import:'default'});
+const stickerUrls=import.meta.glob('./directory-art/*.webp',{eager:true,query:'?inline',import:'default'});
 const ink='#2e251e', red='#824533';
 const width=512,height=400;
 const printDensity=3;
@@ -100,7 +100,7 @@ export function createProjectDirectory(book,stock,{hingeX,paperCut,pageWidth,pag
   }
   const fontReady=document.fonts.load('32px "Tea Story Handwriting"');
   async function preparePrint({canvas,texture,index}){
-    const url=stickerUrls['./directory-art/'+index+'.png'];
+    const url=stickerUrls['./directory-art/'+index+'.webp'];
     const image=url ? new Image() : null;
     if(image)image.src=url;
     await Promise.all([fontReady,image?.decode()]);

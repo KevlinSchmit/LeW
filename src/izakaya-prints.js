@@ -11,17 +11,10 @@ export async function loadFontAndPlayerPhotos() {
   const brush = new FontFace('Yuji Boku', `url(${brushUrl}) format("woff2")`);
   // Keep the font notice in the standalone edition as well as in the source.
   document.head.append(document.createComment(brushLicense));
-  const [font,art] = await Promise.all([
-    brush.load(),
-    Promise.all(Object.entries(imageSources).map(async ([path,url])=>{
-      const img=new Image();
-      img.src=url;
-      await img.decode();
-      return [path.split('/').at(-1).replace('.jpg',''),img];
-    })),
-  ]);
-  document.fonts.add(font);
-  return Object.fromEntries(art);
+  document.fonts.add(await brush.load());
+  return Object.fromEntries(Object.entries(imageSources).map(([path,url])=>[
+    path.split('/').at(-1).replace('.jpg',''),url,
+  ]));
 }
 
 const ink = '#292522';

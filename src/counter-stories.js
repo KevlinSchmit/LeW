@@ -40,25 +40,26 @@ export function createCounterStories(model, camera, renderer, menu, sounds, {onC
   resumeSheet.paper.querySelector('a[download]').href = resumePdf;
   const sushiSheet = createCounterPaper('sushi-story','Sushi at the counter',dismiss);
   const sushiPicture = sushiSheet.paper.querySelector('img');
-  const duoMart = mountDuoMart(sushiSheet.paper);
-  const synchroNook = mountSynchroNook(sushiSheet.paper);
-  const remy = mountRemy(sushiSheet.paper);
-  const blueCatch = mountBlueCatch(sushiSheet.paper);
-  const luoriea=mountLuoriea(sushiSheet.paper);
-  const trackKit=mountTrackKit(sushiSheet.paper,playback);
-  const soundscape = mountSoundscape(sushiSheet.paper,sounds);
-  const projects = new Map([
-    ['DuoMart', duoMart], ['SynchroNook', synchroNook], ['Remy', remy],
-    ['BlueCatch', blueCatch], ['Soundscape Visualizer', soundscape],
-    ['Track Kit', trackKit], ['LuOriea', luoriea],
+  const mounts=new Map([
+    ['DuoMart',mountDuoMart], ['SynchroNook',mountSynchroNook], ['Remy',mountRemy],
+    ['BlueCatch',mountBlueCatch], ['LuOriea',mountLuoriea],
+    ['Soundscape Visualizer',paper=>mountSoundscape(paper,sounds)],
+    ['Track Kit',paper=>mountTrackKit(paper,playback)],
   ]);
+  const projects=new Map();
+  let selectedProject;
   const art = new Map();
   const aim = new THREE.Vector3();
   const focusRotation = new THREE.Quaternion(), cameraAim = new THREE.PerspectiveCamera();
   let active;
 
   function selectProject(projectTitle) {
-    for (const [title, project] of projects) project.select(title === projectTitle);
+    selectedProject?.select(false);
+    if(!projects.has(projectTitle) && mounts.has(projectTitle)){
+      projects.set(projectTitle,mounts.get(projectTitle)(sushiSheet.paper));
+    }
+    selectedProject=projects.get(projectTitle);
+    selectedProject?.select(true);
   }
 
   function openDirectoryProject(title, onReturn) {
@@ -108,12 +109,8 @@ export function createCounterStories(model, camera, renderer, menu, sounds, {onC
     else sounds.play('interface',.40);
     sounds.stop('printer');
     active.sheet.hide();
-    duoMart.stopDeck();
-    synchroNook.stop();
-    remy.stop();
-    blueCatch.stop();
-    soundscape.stop();
-    trackKit.stop();
+    selectedProject?.stopDeck?.();
+    selectedProject?.stop?.();
     if(active.kind==='directory'){
       const {onReturn}=active;
       active=null;

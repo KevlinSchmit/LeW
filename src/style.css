@@ -13,9 +13,7 @@
 #start-exploring{position:absolute;z-index:5;padding:0;background:transparent;touch-action:manipulation}
 #start-exploring[hidden]{display:none}
 #start-exploring:focus-visible{outline:2px solid #605a4b;outline-offset:0;border-radius:2px}
-#tour{display:flex;align-items:center;gap:7px;min-height:38px;padding:0 13px;border:1px solid #f0d7b04d;border-radius:30px;background:#2b2018bd;backdrop-filter:blur(12px);font-size:11px;white-space:nowrap}
-#tour:hover,#tour[aria-pressed=true]{background:#614327;color:#ffe5b5}
-@media(max-width:520px){.controls{left:12px;right:12px}.view-actions{gap:5px}#tour{padding:0 9px;font-size:10px}.control-group button{padding:9px 8px}.icon-button{width:32px;height:32px}}
+@media(max-width:520px){.controls{left:12px;right:12px}.view-actions{gap:5px}.control-group button{padding:9px 8px}.icon-button{width:32px;height:32px}}
 @media(max-width:425px){.view-actions{position:absolute;right:0;bottom:42px}}
 #sound[hidden],#sound .sound-off,#sound[aria-pressed=false] .sound-waves{display:none}
 #sound[aria-pressed=false] .sound-off{display:inline}

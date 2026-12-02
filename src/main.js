@@ -2,7 +2,6 @@ import { createArtFocus } from './wall-gallery.js';
 import { assignPlateProjects } from './sushi/projects.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { makeReflectionStudio, makeWoodReflections, refineSurface, makeBottleGlass, outlineChef } from './materials.js';
 import { serviceFloor } from './characters/fish-prep.js';
 import { createSushiChef } from './characters/sushi-chef.js';
@@ -72,19 +71,6 @@ const target = new THREE.Vector3(0, 2.25, -1.0);
 const roomHalfWidth = conveyorHalfWidth + 2.6;
 camera.position.copy(home);
 camera.lookAt(target);
-const controls = new OrbitControls(camera, canvas);
-controls.target.copy(target);
-controls.enabled = false;
-controls.enableDamping = true;
-controls.enablePan = false;
-controls.minDistance = 14;
-controls.maxDistance = 26;
-controls.minPolarAngle = .90;
-controls.maxPolarAngle = 1.30;
-controls.minAzimuthAngle = -.22;
-controls.maxAzimuthAngle = .22;
-controls.rotateSpeed = .35;
-controls.zoomSpeed = .45;
 scene.environment = makeReflectionStudio(renderer);
 scene.environmentIntensity = .16;
 scene.add(new THREE.HemisphereLight(0xb3a48d, 0x1b1411, .38));
@@ -253,14 +239,14 @@ function renderScene() {
     uniforms.teaLip.value.set(projectionStart.x,projectionStart.y,projectionEnd.x,projectionEnd.y);
   }
   const hovered = counterHover.render(renderer,
-    introComplete && pointerOnCanvas && !orbitDragging ? pointer : null, uniforms, reducedMotion);
-  const picked = introComplete && pointerOnCanvas && !orbitDragging
+    introComplete && pointerOnCanvas ? pointer : null, uniforms, reducedMotion);
+  const picked = introComplete && pointerOnCanvas
     ? pickAt((pointer.x + 1) * innerWidth / 2, (1 - pointer.y) * innerHeight / 2)
     : null;
   updateHoverLabel(hovered,picked);
   const canClick = hovered && (condiments.targets.has(hovered.root) || hovered.root === deskMenu || hovered.root === teaStory.teapot || hovered.root === teaStory.cup
-    || (!overview && (hovered.root===counterStories.terminal || hovered.root===playerInteraction.player || plates.includes(hovered.root)))
-    || (!overview && (hovered.root===experience.column || hovered.root===contact.bell || hovered.root===contact.card)));
+    || (hovered.root===counterStories.terminal || hovered.root===playerInteraction.player || plates.includes(hovered.root))
+    || (hovered.root===experience.column || hovered.root===contact.bell || hovered.root===contact.card));
   let playerControl=false;
   if (playerActive && pointerOnCanvas) {
     raycaster.setFromCamera(pointer,camera);
@@ -272,16 +258,13 @@ function renderScene() {
     pageControl=Boolean(directory.actionAt(raycaster));
   }
   const cursor = (artFocus.active || picked?.userData.artSize || pageControl || conveyor.isSurface(picked) || canClick || playerControl || experienceActive && experience.canPoint) ? 'pointer'
-    : introComplete && lookMode ? (orbitDragging ? 'grabbing' : 'grab') : 'default';
+    : 'default';
   if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor;
   renderer.setRenderTarget(null);
   renderer.render(finalScene,finalCamera);
 }
 const plates = [];
 let conveyor;
-let overview = false;
-let roomShell;
-let chefApron;
 let counterHover;
 let menuIntro;
 let directoryMode=false;
@@ -305,7 +288,7 @@ function closeDirectory(){
   directoryMode=false;
   resizeDrawingBuffer();
   canvas.inert=true;
-  placeMenu(true);
+  placeMenu();
 }
 let teaStory;
 let teaActive = false;
@@ -320,7 +303,6 @@ let contact;
 let contactActive = false;
 let deskMenu;
 let introComplete = false;
-let returnToSeatAfterMenu = false;
 let plateStack;
 let chefMixer;
 let chefIdles;
@@ -333,9 +315,7 @@ const conveyorSpeed = .39;
 let conveyorTravel = 0;
 let conveyorHold;
 let suppressConveyorClick = false;
-let lookMode = false;
 let pointerOnCanvas = false;
-let orbitDragging = false;
 const pointer = new THREE.Vector2();
 const pointerDown = new THREE.Vector2();
 const seatAngle = new THREE.Vector2();
@@ -346,16 +326,14 @@ const seatYaw = THREE.MathUtils.degToRad(7);
 const seatPitch = THREE.MathUtils.degToRad(3.55);
 const artFocus = createArtFocus(camera,reducedMotion,()=>{
   introComplete=true;
-  controls.enabled=lookMode;
   clearPointer();
   canvas.focus({preventScroll:true});
 });
 const raycaster = new THREE.Raycaster();
 const rayPoint = new THREE.Vector2();
 canvas.inert = true;
-function placeMenu(returnToSeat = false) {
+function placeMenu() {
   if (!menuIntro?.start()) return;
-  returnToSeatAfterMenu = returnToSeat;
   app.dataset.intro = 'placing';
 }
 explore.addEventListener('click', () => placeMenu());
@@ -370,7 +348,7 @@ app.addEventListener('click', event => {
   }
   if (app.dataset.intro !== 'reading' || event.target === explore) return;
   setPickRay(event.clientX, event.clientY);
-  if (raycaster.intersectObject(deskMenu, true).length === 0) placeMenu(true);
+  if (raycaster.intersectObject(deskMenu, true).length === 0) placeMenu();
 });
 const loader = new GLTFLoader();
 const loadScene = loader.loadAsync(modelURL, (progress) => {
@@ -426,7 +404,7 @@ Promise.all([loadScene, createSushiChef(), loadFontAndPlayerPhotos()]).then(asyn
     counterHover.replaceServing(plate);
     sounds.play('plateSet',.32,plate.position.x*.05,.96);
   });
-  roomShell = ['RoomRoof','RoomBack','RoomLeft','RoomRight'].map(name=>model.getObjectByName(name));
+  const roomShell = ['RoomRoof','RoomBack','RoomLeft','RoomRight'].map(name=>model.getObjectByName(name));
   const [roof,back,left,right] = roomShell;
   const walnut = back.children.find(m=>m.material?.name.includes('walnut')).material;
   installIzakayaBackdrop(roof,back,left,right,roomHalfWidth);
@@ -442,7 +420,6 @@ Promise.all([loadScene, createSushiChef(), loadFontAndPlayerPhotos()]).then(asyn
       architecture.add(extension);
     }
   }
-  chefApron = chef.userData.sculptRuntime.meshes.filter(m=>m.userData.overviewOnly);
   const support = model.getObjectByName('PlateSupportTop');
   function cabinet(name, x,y,z, width,height,depth, material) {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(width,height,depth),material);
@@ -475,9 +452,6 @@ Promise.all([loadScene, createSushiChef(), loadFontAndPlayerPhotos()]).then(asyn
       app.removeAttribute('data-intro');
       resizeDrawingBuffer();
       canvas.inert = false;
-      if (returnToSeatAfterMenu && lookMode) resetView();
-      returnToSeatAfterMenu = false;
-      controls.enabled = lookMode;
       canvas.focus({preventScroll:true});
       renderer.shadowMap.needsUpdate = true;
     });
@@ -488,7 +462,6 @@ Promise.all([loadScene, createSushiChef(), loadFontAndPlayerPhotos()]).then(asyn
     experienceActive=false;
     introComplete=true;
     app.removeAttribute('data-experience');
-    controls.enabled=lookMode;
     clearPointer();
     canvas.focus({preventScroll:true});
   });
@@ -499,19 +472,16 @@ Promise.all([loadScene, createSushiChef(), loadFontAndPlayerPhotos()]).then(asyn
     app.removeAttribute('data-contact');
     canvas.inert=false;
     if(resized)resize();
-    controls.enabled=lookMode;
     clearPointer();
     canvas.focus({preventScroll:true});
   });
   counterHover = createCounterHover(model, plates, plateStack, sceneTarget, camera);
   finishMaterial.uniforms.hoverMask.value = counterHover.texture;
-  syncCutaway();
   teaStory = createTeaStory(model, scene, camera, sounds, () => {
     teaActive = false;
     introComplete = true;
     app.removeAttribute('data-tea');
     canvas.inert = false;
-    controls.enabled = lookMode;
     canvas.focus({preventScroll:true});
   });
   counterStories = createCounterStories(model,camera,renderer,deskMenu,sounds,{
@@ -523,7 +493,6 @@ Promise.all([loadScene, createSushiChef(), loadFontAndPlayerPhotos()]).then(asyn
       introComplete=true;
       app.removeAttribute('data-counter-story');
       canvas.inert=false;
-      controls.enabled=lookMode;
       canvas.focus({preventScroll:true});
       if (slot) chefRestock.schedule(slot);
     },
@@ -531,7 +500,6 @@ Promise.all([loadScene, createSushiChef(), loadFontAndPlayerPhotos()]).then(asyn
   condiments=createCounterCondiments(model,camera,sounds,()=>{
     introComplete=true;
     app.removeAttribute('data-condiment');
-    controls.enabled=lookMode;
     canvas.focus({preventScroll:true});
   });
   playerInteraction = createPlayerInteraction(playerParts,camera,playerPhotos,document.querySelector('#mp3-status'),reducedMotion,sounds,(resized)=>{
@@ -541,16 +509,15 @@ Promise.all([loadScene, createSushiChef(), loadFontAndPlayerPhotos()]).then(asyn
     canvas.setAttribute('aria-description',seatDescription);
     canvas.setAttribute('aria-keyshortcuts',seatShortcuts);
     if (resized) resize();
-    controls.enabled=lookMode;
     clearPointer();
     canvas.focus({preventScroll:true});
   });
   paintLabel(playerExit.querySelector('canvas'),'Back to Explore',1,'#f6e6c9',0);
   playerExit.addEventListener('click',playerInteraction.dismiss);
   renderer.shadowMap.needsUpdate = true;
-  window.__sushi = { chefMixer, scene, camera, renderer, plates, controls, model, plateStack, pickAt,
+  window.__sushi = { chefMixer, scene, camera, renderer, plates, seatTarget:target, model, plateStack, pickAt,
     get hoveredObject() { return counterHover.activeObject; },
-    get motion() { return motion; }, get overview() { return overview; } };
+    get motion() { return motion; } };
   await directory.ready;
   loading.querySelector('i').style.width = '100%';
   requestAnimationFrame(() => {
@@ -576,39 +543,12 @@ function toggleMotion() {
   sounds.play(motion?'beltStart':'beltStop',.73);
   if (!motion) endConveyorHold();
 }
-const tourButton = document.querySelector('#tour');
-const seatedLimits = {minDistance:14,maxDistance:26,minPolarAngle:.9,maxPolarAngle:1.3,
-  minAzimuthAngle:-.22,maxAzimuthAngle:.22,rotateSpeed:.35,zoomSpeed:.45};
-const tourLimits = {minDistance:8,maxDistance:250,minPolarAngle:.12,maxPolarAngle:1.41,
-  minAzimuthAngle:-Infinity,maxAzimuthAngle:Infinity,rotateSpeed:.87,zoomSpeed:.85};
-const tourFill = new THREE.HemisphereLight(0xfff4e5,0xb29981,1.35);
-const tourKey = directionalLight(0xffefdc,.85,[7,18,-8],[0,1,-10]);
-tourKey.visible=false;
-tourFill.visible=false;
-scene.add(tourFill);
-function syncCutaway() {
-  if (!roomShell) return;
-  const [roof,back,left,right]=roomShell;
-  roof.visible=!overview;
-  back.visible=!overview || camera.position.z>-25;
-  left.visible=!overview || camera.position.x>-roomHalfWidth;
-  right.visible=!overview || camera.position.x<roomHalfWidth;
-  for (const mesh of chefApron) mesh.visible=overview;
-  tourFill.visible=tourKey.visible=overview;
-  scene.fog.density=overview ? .004 : .018;
-}
-function updateViewButtons() {
-  tourButton.setAttribute('aria-pressed',String(overview));
-  tourButton.querySelector('span').textContent=overview ? 'Back to seat' : '360° view';
-  canvas.style.cursor=lookMode ? 'grab' : 'default';
-}
 function seatedPose() {
   camera.position.copy(home);
   if (camera.aspect<1) camera.position.z=26;
   camera.fov=camera.aspect<1 ? 69 : 38;
   camera.far=90;
   camera.updateProjectionMatrix();
-  controls.target.copy(target);
   camera.lookAt(target);
   seatOrientation.copy(camera.quaternion);
   seatAngle.set(0,0);
@@ -625,46 +565,6 @@ function followSeatPointer(dt) {
   camera.quaternion.copy(seatOrientation).multiply(seatOffset);
   camera.updateMatrixWorld();
 }
-function resetView() {
-  // Flush any remaining drag inertia before restoring the saved seat.
-  controls.autoRotate=false;
-  controls.enableDamping=false;
-  controls.update();
-  controls.enableDamping=true;
-  overview=false;
-  lookMode=false;
-  orbitDragging=false;
-  controls.enabled=false;
-  Object.assign(controls,seatedLimits);
-  seatedPose();
-  updateViewButtons();
-  syncCutaway();
-  renderer.shadowMap.needsUpdate=true;
-}
-tourButton.addEventListener('click',()=>{
-  if (!introComplete) return;
-  sounds.play('interface',.65,.26,overview?.83:1.04);
-  if (overview) { resetView(); return; }
-  resetView();
-  overview=lookMode=controls.enabled=true;
-  Object.assign(controls,tourLimits);
-  controls.target.set(0,2.35,-6.0);
-  camera.fov=camera.aspect<1 ? 70 : 48;
-  camera.far=360;
-  camera.updateProjectionMatrix();
-  const tourDistance = Math.min(tourLimits.maxDistance,conveyorHalfWidth*Math.max(1.7,2/camera.aspect));
-  camera.position.set(22,28,30).sub(controls.target)
-    .setLength(tourDistance).add(controls.target);
-  controls.autoRotate=!reducedMotion;
-  controls.autoRotateSpeed=.55;
-  controls.update(0);
-  updateViewButtons();
-  syncCutaway();
-  renderer.shadowMap.needsUpdate=true;
-  showHint('Drag to orbit · scroll to zoom · Esc to return');
-});
-controls.addEventListener('start',()=>{orbitDragging=true;if(overview)controls.autoRotate=false;});
-controls.addEventListener('end',()=>{orbitDragging=false;});
 let hintTimeout;
 function showHint(label, prominent=false) {
   hint.classList.toggle('prominent',prominent);
@@ -711,14 +611,14 @@ function pickAt(clientX,clientY){
 }
 const experienceLabelAnchor=new THREE.Vector3();
 function updateHoverLabel(hovered,picked) {
-  if (introComplete && !overview && hoverLabel.getAttribute('role')==='button' && hoverLabel.matches(':hover')) return;
+  if (introComplete && hoverLabel.getAttribute('role')==='button' && hoverLabel.matches(':hover')) return;
   if (!hovered?.label) {
     showHoverLabel(null);
     return;
   }
   const x = (pointer.x + 1) * innerWidth / 2;
   const y = (1 - pointer.y) * innerHeight / 2;
-  if (picked!==hovered.root || (overview && hovered.root===experience.column)) {
+  if (picked!==hovered.root) {
     showHoverLabel(null);
     return;
   }
@@ -735,7 +635,6 @@ function reopenMenu() {
   app.dataset.intro = 'opening';
   resizeDrawingBuffer();
   canvas.inert = true;
-  controls.enabled = false;
   clearPointer();
 }
 function pourTea(drink=false) {
@@ -744,7 +643,6 @@ function pourTea(drink=false) {
   introComplete = false;
   app.dataset.tea = '';
   canvas.inert = true;
-  controls.enabled = false;
   clearPointer();
 }
 function startCounterStory(kind, source) {
@@ -754,30 +652,27 @@ function startCounterStory(kind, source) {
   introComplete=false;
   app.dataset.counterStory=kind;
   canvas.inert=true;
-  controls.enabled=false;
   clearPointer();
 }
 function showExperienceNotice() {
-  if (introComplete && !overview) showHint('Experience is coming soon!',true);
+  if (introComplete) showHint('Experience is coming soon!',true);
 }
 function openPlayer() {
-  if (!introComplete || overview || !playerInteraction.begin()) return;
+  if (!introComplete || !playerInteraction.begin()) return;
   playerActive=true;
   introComplete=false;
   app.dataset.mp3='';
   canvas.setAttribute('aria-description','Use the arrow keys or click wheel. M is the Menu and Up button. Enter selects, and Escape returns to the counter.');
   canvas.setAttribute('aria-keyshortcuts','ArrowUp ArrowDown ArrowLeft ArrowRight Enter Space M Backspace Escape');
-  controls.enabled=false;
   clearPointer();
   canvas.focus({preventScroll:true});
 }
 function openContact(fromTable=false) {
-  if(!introComplete || overview || !contact.begin(fromTable))return;
+  if(!introComplete || !contact.begin(fromTable))return;
   contactActive=true;
   introComplete=false;
   app.dataset.contact='';
   canvas.inert=true;
-  controls.enabled=false;
   clearPointer();
 }
 hoverLabel.addEventListener('click',showExperienceNotice);
@@ -832,22 +727,20 @@ canvas.addEventListener('click',event=>{
   if(picked?.userData.artSize){
     artFocus.begin(picked);
     introComplete=false;
-    controls.enabled=false;
     clearPointer();
     return;
   }
   if(condiments.begin(picked)){
     introComplete=false;
     app.dataset.condiment='';
-    controls.enabled=false;
     clearPointer();
   }else if (picked === deskMenu) reopenMenu();
   else if (picked === teaStory.teapot) pourTea();
   else if (picked === teaStory.cup) pourTea(true);
-  else if (!overview && picked === counterStories.terminal) startCounterStory('resume');
+  else if (picked === counterStories.terminal) startCounterStory('resume');
   else if (picked === contact.bell || picked === contact.card) openContact(picked===contact.card);
   else if (picked === playerInteraction.player) openPlayer();
-  else if (!overview && plates.includes(picked) && isFrontDish(picked)) startCounterStory('sushi',picked);
+  else if (plates.includes(picked) && isFrontDish(picked)) startCounterStory('sushi',picked);
   else if (picked === experience.column) showExperienceNotice();
 });
 function clearPointer() {
@@ -917,15 +810,7 @@ window.addEventListener('keydown',(event) => {
     event.preventDefault();return;
   }
   if (!introComplete) return;
-  if (event.code === 'Escape') {
-    if(lookMode || overview)sounds.play('interface',.62,0,.88);
-    resetView();
-  }
-  if (overview && ['ArrowLeft','ArrowRight'].includes(event.code)) {
-    event.preventDefault();
-    controls.autoRotate=false;
-    controls.rotateLeft(event.code==='ArrowLeft' ? .16 : -.16);
-  }
+  if (event.code === 'Escape') seatedPose();
   if (event.code === 'Space' && document.activeElement === canvas) {
     event.preventDefault();
     toggleMotion();
@@ -953,11 +838,8 @@ function resize() {
   camera.aspect = innerWidth/innerHeight;
   // Portrait retains the entire counter, rather than silently cropping its objects.
   const focused=artFocus.active || condiments?.active || teaActive || counterStoryActive || experienceActive || playerActive || contactActive;
-  if (!lookMode && !focused) seatedPose();
-  else if (!focused) {
-    camera.fov = camera.aspect<1 ? (overview ? 70 : 69) : (overview ? 48 : 38);
-    camera.updateProjectionMatrix();
-  } else camera.updateProjectionMatrix();
+  if (!focused) seatedPose();
+  else camera.updateProjectionMatrix();
   resizeDrawingBuffer();
   menuIntro?.fit();
 }
@@ -994,7 +876,7 @@ function animate(now) {
   }
   if (contact.update(dt,!chefRestock.busy)) renderer.shadowMap.needsUpdate = true;
   if (!chefPausedForSushi && !contact.ownsChef) {
-    if (chefRestock.update(dt,beltSpeed,introComplete && !overview)) renderer.shadowMap.needsUpdate = true;
+    if (chefRestock.update(dt,beltSpeed,introComplete)) renderer.shadowMap.needsUpdate = true;
     else if (motion) chefIdles.advance(frameSeconds);
   }
   if (playerInteraction.update(dt)) renderer.shadowMap.needsUpdate = true;
@@ -1012,10 +894,8 @@ function animate(now) {
       if (experience.update(dt,pointerOnCanvas ? pointer : null)) renderer.shadowMap.needsUpdate = true;
     } else if (!introComplete) {
       if (directory?.update(frameSeconds) || menuIntro.update(frameSeconds)) renderer.shadowMap.needsUpdate = true;
-    } else if (lookMode) controls.update(dt);
-    else followSeatPointer(dt);
+    } else followSeatPointer(dt);
   }
-  if (overview) syncCutaway();
   if (introComplete && conveyor.refill(camera,chefRestock.reserves)) renderer.shadowMap.needsUpdate = true;
   renderScene();
 }
@@ -1027,7 +907,6 @@ window.addEventListener('pageshow',event => {
 window.addEventListener('pagehide',() => {
   playerInteraction?.dispose();
   sounds.dispose();
-  controls.dispose();
   counterHover?.dispose();
   menuIntro?.dispose();
   renderer.dispose();

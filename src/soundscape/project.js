@@ -323,7 +323,25 @@ export function mountSoundscape(paper,sounds) {
     if(tab==='Home'){trail.length=0;tab='Overview';render();q('.ss-enter').focus({preventScroll:true});return;}
     back();
   }
-  q('.ss-enter').onclick=home;
+  const enter=q('.ss-enter');
+  enter.onclick=()=>{
+    if(window.soundscapePhotos){home();return;}
+    enter.disabled=true;
+    enter.textContent='Loading photos…';
+    const script=document.createElement('script');
+    script.src='./soundscape-media/field-photos.js';
+    script.onload=()=>{
+      enter.disabled=false;
+      enter.textContent='Open soundscape →';
+      if(!root.hidden && !paper.closest('[hidden]') && tab==='Overview')home();
+    };
+    script.onerror=()=>{
+      script.remove();
+      enter.disabled=false;
+      enter.textContent='Retry loading photos →';
+    };
+    document.head.append(script);
+  };
   q('.ss-home').onclick=home;
   q('.ss-exit').onclick=exitView;
   root.addEventListener('keydown',event=>{
