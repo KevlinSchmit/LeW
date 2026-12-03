@@ -170,7 +170,8 @@ export function mountSoundscape(paper,sounds) {
     tab=previous?.screen||'Home';index=previous?.index??1;
     render();
   }
-  function home(){trail.length=0;tab='Home';render();q('.ss-home').focus({preventScroll:true});}
+  const inline=()=>Boolean(root.closest('#recruit-work'));
+  function home(focus=true){trail.length=0;tab='Home';render();if(focus)q('.ss-home').focus({preventScroll:true});}
   function scene(){navigate('Explore',1);}
   function edit(i){navigate('Animation',i);listen(i);}
   function heading(text){const h=document.createElement('h4');h.textContent=text;body.append(h);}
@@ -228,7 +229,8 @@ export function mountSoundscape(paper,sounds) {
     device.dataset.screen=tab;
     const overview=tab==='Overview';
     root.dataset.overview=String(overview);
-    q('.ss-intro').hidden=!overview;device.hidden=overview;
+    q('.ss-intro').hidden=!overview && !inline();device.hidden=overview;
+    q('.ss-exit').hidden=inline() && tab==='Home';
     paper.setAttribute('aria-labelledby',overview?'ss-title':'ss-current-screen');
     q('.ss-screen-name').textContent=({Home:'Soundscape',Details:category,Explore:'Forest',Files:'Animation files',Replay:library[index][0]})[tab]||tab;
     if(overview)return;
@@ -320,12 +322,13 @@ export function mountSoundscape(paper,sounds) {
   function exitView(){
     const close=view.querySelector('.ss-sheet-close');
     if(close){close.click();return;}
+    if(tab==='Home' && inline())return;
     if(tab==='Home'){trail.length=0;tab='Overview';render();q('.ss-enter').focus({preventScroll:true});return;}
     back();
   }
   const enter=q('.ss-enter');
   enter.onclick=()=>{
-    if(window.soundscapePhotos){home();return;}
+    if(window.soundscapePhotos){home(!inline());return;}
     enter.disabled=true;
     enter.textContent='Loading photos…';
     const script=document.createElement('script');
@@ -333,19 +336,20 @@ export function mountSoundscape(paper,sounds) {
     script.onload=()=>{
       enter.disabled=false;
       enter.textContent='Open soundscape →';
-      if(!root.hidden && !paper.closest('[hidden]') && tab==='Overview')home();
+      if(!root.hidden && !root.closest('[hidden]') && tab==='Overview')home(!inline());
     };
     script.onerror=()=>{
       script.remove();
+      enter.hidden=false;
       enter.disabled=false;
       enter.textContent='Retry loading photos →';
     };
     document.head.append(script);
   };
-  q('.ss-home').onclick=home;
+  q('.ss-home').onclick=()=>home();
   q('.ss-exit').onclick=exitView;
   root.addEventListener('keydown',event=>{
-    if(event.key==='Escape'&&tab!=='Overview'){event.preventDefault();event.stopPropagation();exitView();}
+    if(event.key==='Escape'&&tab!=='Overview'&&!(inline()&&tab==='Home')){event.preventDefault();event.stopPropagation();exitView();}
   });
   view.addEventListener('pointermove',event=>{
     if(tab!=='Explore'||view.querySelector('.ss-discovery')||event.target.closest('.ss-sound-target'))return;
@@ -363,5 +367,5 @@ export function mountSoundscape(paper,sounds) {
     if(document.hidden){resumeOnReturn=playing;stop();}
     else if(resumeOnReturn&&!root.hidden&&!paper.closest('[hidden]')&&tab==='Explore'){resumeOnReturn=false;listen(index);}
   });
-  return {select(active){root.hidden=!active;paper.classList.toggle('has-ss',!root.hidden);if(!root.hidden){paper.setAttribute('aria-labelledby','ss-title');trail.length=0;tab='Overview';render();}},stop};
+  return {select(active){root.hidden=!active;paper.classList.toggle('has-ss',!root.hidden);if(!root.hidden){paper.setAttribute('aria-labelledby','ss-title');trail.length=0;tab='Overview';enter.hidden=inline();render();if(inline()&&!enter.disabled)enter.onclick();}},stop};
 }

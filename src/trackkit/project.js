@@ -43,13 +43,14 @@ export function mountTrackKit(paper, playback){
   function stop(){now.replaceChildren();now.hidden=true;}
   function play(song){
     stop();
-    if(song.local){playback().toggleJournalTrack(song.title);return;}
+    if(song.local){playback()?.toggleJournalTrack(song.title);return;}
     if(!/^\d+$/.test(song.id))return;
     const head=element('header','tk-player-head',now);
     element('strong','',head).textContent=song.title;
     element('small','',head).textContent=song.artist;
     const close=element('button','',head);close.textContent='×';close.ariaLabel='Close player';close.onclick=stop;
     const frame=element('iframe','',now);frame.title=song.title+' · Apple Music';frame.allow='autoplay; encrypted-media';frame.src=/^\d+$/.test(song.album)?'https://embed.music.apple.com/us/album/'+song.album+'?i='+song.id:'https://embed.music.apple.com/us/song/'+song.id;
+    (root.closest('#recruit-paper') || document.body).append(now);
     now.hidden=false;positionPlayer();
   }
   function addPiece(piece){

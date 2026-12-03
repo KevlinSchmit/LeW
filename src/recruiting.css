@@ -1,0 +1,31 @@
+.recruit-toolbar button,#recruit-resume>button{
+  border:1px solid #866d4c;background:#f6edda;color:#483526;border-radius:3px;
+  padding:.55rem .95rem;font:500 .95rem/1.25 Georgia,serif;min-height:42px
+}
+#recruit-open{width:auto;height:32px;padding:0 12px;border-radius:999px;font:500 12px/1 Arial,Helvetica,sans-serif;letter-spacing:.2px;color:#f5e7cf;position:fixed;z-index:12;right:max(18px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top))}
+#app:is([data-counter-story],[data-contact],[data-experience],[data-tea],[data-mp3],[data-condiment])~#recruit-open{display:none}
+#recruit-paper,#recruit-resume{box-sizing:border-box;position:fixed;inset:0;margin:0;border:0;width:100%;height:100dvh;max-width:none;max-height:none;overflow:auto;overscroll-behavior:contain;background:#f7f1e4;color:#392e23;padding:0}
+#recruit-paper .recruit-toolbar{position:sticky;top:0;display:flex;justify-content:flex-end;padding:12px 18px;z-index:5;background:linear-gradient(#f7f1e4 70%,transparent);pointer-events:none}
+.recruit-toolbar button{pointer-events:auto}
+.recruit-column{width:min(100% - 2.5rem,920px);margin:0 auto;padding:clamp(16px,4vw,64px) 0 12vh}
+.recruit-about{max-width:760px}
+.recruit-about h1,.recruit-contact h2{margin:0}
+.recruit-column :is(h1,h2)>canvas{display:block;max-width:100%;height:auto}
+.recruit-about p,.recruit-links{font:clamp(22px,3vw,32px)/1.35 'Tea Story Handwriting',Georgia,serif}
+#recruit-work>section,.recruit-contact{margin:clamp(42px,7vw,86px) 0 0;padding-top:clamp(30px,5vw,60px);border-top:1px solid #baab92;width:100%;max-width:none}
+#recruit-work>.nook{background:#201925;padding:clamp(18px,4vw,42px);border-top:0}
+#recruit-work .ss-intro{height:auto;display:block;overflow:visible}
+#recruit-work .ss-render{height:auto;max-height:66vh;margin:1rem auto}
+#recruit-work .ss-device{height:clamp(360px,72svh,650px)}
+#recruit-work .ss-enter[hidden]{display:none}
+.recruit-links{margin-top:1rem;display:grid;grid-template-columns:2fr 1.25fr .85fr;gap:1.25rem}
+.recruit-links a,.recruit-links button{display:flex;align-items:flex-start;gap:.65rem;color:inherit;text-decoration:none;overflow-wrap:anywhere}
+.recruit-links button{font:inherit;text-align:left;padding:0;border:0;background:transparent}
+.recruit-links strong,.recruit-links button>span>span{display:block}
+.recruit-links .contact-stamp{width:32px;height:36px;flex:none}
+.recruit-links strong{font:600 1rem Georgia,serif}
+.recruit-links a:hover,.recruit-links button:hover{text-decoration:underline}
+#recruit-resume[open]{padding:1.5rem;display:flex;flex-direction:column;align-items:center;gap:1rem}
+#recruit-resume img{width:min(100%,780px);height:auto}
+#recruit-resume a{color:inherit}
+@media(max-width:700px){.recruit-links{grid-template-columns:1fr}}

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {drawMenuInk, menuInkWidth} from './menu-lettering.js';
 
-const projects = [
+export const directoryProjects = [
   ['DuoMart','DuoMart','Find an outfit in a pop-up shop and scan the tags to learn French clothing words.'],
   ['SynchroNook','SynchroNook x Telemidi','A quiet music nook lets students play together from separate rooms through Telemidi.'],
   ['Remy','Remy x Replit','A camera follows your cutting board while a cooking coach guides each cut. Built in Replit.'],
@@ -20,7 +20,7 @@ function printFace(canvas,stock,index,art){
   ctx.setTransform(printDensity,0,0,printDensity,0,0);
   ctx.drawImage(stock,0,0,width,height);
   const small=size=>{ctx.font=size+'px "Tea Story Handwriting"';ctx.fillStyle=ink;};
-  const entry=projects[index];
+  const entry=directoryProjects[index];
   if(entry){
     small(21);
     ctx.fillText('Directory',34,30);
@@ -60,7 +60,7 @@ export function createProjectDirectory(book,stock,{hingeX,paperCut,pageWidth,pag
   binding.visible=false;
   book.add(binding);
   const leaves=[],faces=[],prints=[];
-  const lastSpread=Math.floor((projects.length-1)/2);
+  const lastSpread=Math.floor((directoryProjects.length-1)/2);
   let spread=0,turn=null,enabled=false;
   function face(leaf,index,back){
     const canvas=document.createElement('canvas');
@@ -142,7 +142,7 @@ export function createProjectDirectory(book,stock,{hingeX,paperCut,pageWidth,pag
     if(!hit)return null;
     const i=hit.object.userData.directoryIndex,x=hit.uv.x*width,y=(1-hit.uv.y)*height;
     if(i%2===1 && x<240 && y>362)return close;
-    if(projects[i] && x<225 && y>315 && y<363)return ()=>openProject(projects[i][0]);
+    if(directoryProjects[i] && x<225 && y>315 && y<363)return ()=>openProject(directoryProjects[i][0]);
     if(i%2===0 && spread>0)return ()=>flip(-1);
     if(i%2===1 && spread<lastSpread)return ()=>flip(1);
     return null;
@@ -152,6 +152,6 @@ export function createProjectDirectory(book,stock,{hingeX,paperCut,pageWidth,pag
     show(reset=false){if(reset)spread=0;enabled=true;binding.visible=true;pose();},
     hide(){enabled=false;binding.visible=false;turn=null;},
     actionAt,flip,update,
-    openSide(side){const item=projects[spread*2+side];if(enabled&&!turn&&item)openProject(item[0]);},
+    openSide(side){const item=directoryProjects[spread*2+side];if(enabled&&!turn&&item)openProject(item[0]);},
   };
 }

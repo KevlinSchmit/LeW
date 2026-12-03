@@ -24,8 +24,8 @@ const welcomeLines = [
   'catches your eye.',
   'You could view my projects by choosing',
   'each sushi plate.',
-  'Rush in time? Come back to this booklet',
-  'to jump straight to any project.',
+  'In a rush? Click Recruiting Mode',
+  'in the top right to see my work.',
   'Have fun!',
 ];
 const firstLeafAngles = [.38, .24, .13];

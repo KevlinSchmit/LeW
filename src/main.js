@@ -28,6 +28,8 @@ import { createMenuIntro } from './menu-intro.js';
 import { createTeaStory } from './tea-story.js';
 import { prepareEmptyCup } from './tea-water.js';
 import { loadFontAndPlayerPhotos } from './izakaya-prints.js';
+import { createPortfolioProjects } from './portfolio-projects.js';
+import { setupRecruiting } from './recruiting.js';
 import './style.css';
 
 const canvas = document.querySelector('#scene');
@@ -43,6 +45,9 @@ const loading = document.querySelector('#loading');
 const playerExit = document.querySelector('#mp3-exit');
 const hint = document.querySelector('#hint');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let playerInteraction;
+const projects=createPortfolioProjects(sounds,()=>playerInteraction);
+const recruiting=setupRecruiting(projects);
 let renderer;
 try {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', alpha: false });
@@ -297,7 +302,7 @@ let counterStories;
 let counterStoryActive = false;
 let experience;
 let experienceActive = false;
-let playerInteraction;
+
 let playerActive = false;
 let contact;
 let contactActive = false;
@@ -485,7 +490,7 @@ Promise.all([loadScene, createSushiChef(), loadFontAndPlayerPhotos()]).then(asyn
     canvas.focus({preventScroll:true});
   });
   counterStories = createCounterStories(model,camera,renderer,deskMenu,sounds,{
-    playback:()=>playerInteraction,
+    projects,
     onSushiFocus() { chefPausedForSushi=true; },
     onMeal() { chefPausedForSushi=false; },
     onClose(slot) {
@@ -762,6 +767,7 @@ function isMuteShortcut(event){
   return modifier && !event.altKey && !event.shiftKey && event.code==='KeyM';
 }
 window.addEventListener('keydown',(event) => {
+  if(recruiting.open)return;
   if(isMuteShortcut(event)){
     event.preventDefault();
     if(!event.repeat){
@@ -855,7 +861,7 @@ function animate(now) {
   requestAnimationFrame(animate);
   const frameSeconds = Math.max(0, (now - previous) / 1000);
   const dt = Math.min(frameSeconds, .05); previous = now;
-  if (!loaded || document.hidden) return;
+  if (!loaded || document.hidden || recruiting.open) return;
   if (!introComplete) endConveyorHold();
   if (conveyorHold && !conveyorHold.boosted && now-conveyorHold.started>=420) {
     conveyorHold.boosted=true;

@@ -87,6 +87,16 @@
       <div id="error" hidden><h1>Please take another seat.</h1><p>This scene needs a browser with WebGL 2 enabled.</p><button onclick="location.reload()">Try again</button></div>
       <div id="mobile-tip">Turn your phone sideways for the full counter.</div>
     </main>
+    <button type="button" id="recruit-open" class="icon-button" aria-haspopup="dialog">Recruiting Mode</button>
+    <dialog id="recruit-paper" aria-label="Recruiting Mode">
+      <div class="recruit-toolbar"><button type="button" id="recruit-close">Back to counter</button></div>
+      <div class="recruit-column">
+        <section class="recruit-about"><h1>About Me</h1><p></p></section>
+        <div id="recruit-work"></div>
+        <section class="recruit-contact"><h2>Contact Me</h2><div class="recruit-links"></div></section>
+      </div>
+    </dialog>
+    <dialog id="recruit-resume" aria-label="Resume"><button type="button">Back to Contact Me</button><img alt="Leanne Wang’s resume"><a download="Leanne Wang Resume.pdf">Download PDF</a></dialog>
     <script src="./soundscape-media/field-photos.js"></script>
     <script type="module" src="/src/main.js"></script>
   </body>

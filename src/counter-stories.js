@@ -1,11 +1,4 @@
 import resumePdf from './resume/Leanne-Wang-Resume.pdf?inline';
-import {mountLuoriea} from './luoriea/project.js';
-import {mountTrackKit} from './trackkit/project.js';
-import { mountSoundscape } from './soundscape/project.js';
-import { mountBlueCatch } from './bluecatch/project.js';
-import { mountRemy } from './remy/project.js';
-import { mountSynchroNook } from './synchronook/project.js';
-import { mountDuoMart } from './duomart/project.js';
 import * as THREE from 'three';
 import { createCounterPaper } from './counter-paper.js';
 import { createCounterReceipt } from './counter-receipt.js';
@@ -25,7 +18,7 @@ const servingCues=[[.10,'bookLift',.30,0],[.23,'sticks',.31,.23],
   [1.47,'plateSet',.77],[1.66,'lid',.57,.09]];
 const clearingCues=[[1.36,'plateStack',.63,-.42],[1.52,'sticks',.29,.05]];
 
-export function createCounterStories(model, camera, renderer, menu, sounds, {onClose,onSushiFocus,onMeal,playback}) {
+export function createCounterStories(model, camera, renderer, menu, sounds, {onClose,onSushiFocus,onMeal,projects}) {
   const terminal = model.children.find(part => part.name.startsWith('POS'));
   const chopsticks = model.children.find(part => part.name.startsWith('CHOPSTICKS'));
   const bamboo = chopsticks.children.find(part => part.material?.name.includes('End-grain & bamboo'));
@@ -40,13 +33,6 @@ export function createCounterStories(model, camera, renderer, menu, sounds, {onC
   resumeSheet.paper.querySelector('a[download]').href = resumePdf;
   const sushiSheet = createCounterPaper('sushi-story','Sushi at the counter',dismiss);
   const sushiPicture = sushiSheet.paper.querySelector('img');
-  const mounts=new Map([
-    ['DuoMart',mountDuoMart], ['SynchroNook',mountSynchroNook], ['Remy',mountRemy],
-    ['BlueCatch',mountBlueCatch], ['LuOriea',mountLuoriea],
-    ['Soundscape Visualizer',paper=>mountSoundscape(paper,sounds)],
-    ['Track Kit',paper=>mountTrackKit(paper,playback)],
-  ]);
-  const projects=new Map();
   let selectedProject;
   const art = new Map();
   const aim = new THREE.Vector3();
@@ -55,11 +41,12 @@ export function createCounterStories(model, camera, renderer, menu, sounds, {onC
 
   function selectProject(projectTitle) {
     selectedProject?.select(false);
-    if(!projects.has(projectTitle) && mounts.has(projectTitle)){
-      projects.set(projectTitle,mounts.get(projectTitle)(sushiSheet.paper));
+    const entry=projects.get(projectTitle);
+    selectedProject=entry?.controller;
+    if(entry){
+      sushiSheet.paper.querySelector('.paper-exit').before(entry.root);
+      selectedProject.select(true);
     }
-    selectedProject=projects.get(projectTitle);
-    selectedProject?.select(true);
   }
 
   function openDirectoryProject(title, onReturn) {
